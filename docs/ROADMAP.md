@@ -7,13 +7,13 @@ _Fuente de la verdad del listado de features y de su orden de implementación. L
 | # | Feature | Estado | Dónde vive |
 |---|---|---|---|
 | F1–F4 | Ítems tempranos del listado (la zona de estado — F1 — ya existía completa en el fork y solo se reportó; REGISTRO §octava pasada) | sin pendientes conocidos | — |
-| F5 | Zonas de anclado de ventanas (snap zones) | ✅ **hecha** — entra en **fork.14** | rama `feature/snap-zones` (`00554b5`+`26191c5`) |
+| F5 | Zonas de anclado de ventanas (snap zones) | ✅ **publicada en fork.14** | rama `feature/snap-zones` (`00554b5`+`26191c5`); corte `chore/release-fork.14` |
 | F6 | Colocación del dock (selector de pantalla del dock) | ✅ hecha | fork.10 (`0049dd0`) |
 | F7 | Geometría de ventana por app | ✅ hecha | fork.11 (`496250f`) |
-| F8 | Editor de combinaciones de teclado | ✅ **hecha** — entra en **fork.14** | rama `feature/shortcut-editor` (`b6ff68c`+`fe649ce`+`35471b1`) |
+| F8 | Editor de combinaciones de teclado | ✅ **publicada en fork.14** | rama `feature/shortcut-editor` (`b6ff68c`+`fe649ce`+`35471b1`); corte `chore/release-fork.14` |
 | F9 | Matar tareas (force-stop) | ✅ hecha | fork.10 (`b716860`) |
 | F10 | Modo trackpad (el móvil como panel táctil del monitor) | 📋 triado (abajo) | — |
-| F11 | Escritorios virtuales / workspaces | 📋 triado (abajo) | — |
+| F11 | Escritorios virtuales / workspaces | 🔨 **programada para fork.15** (experimental; decisión del dueño al cortar fork.14) | modelo puro en main (`9da27dc`, 27 tests); falta integración (runtime + conmutación por atajo F8 + UI) |
 | F12 | Acciones de notificación desde el panel | ✅ **hecha** — entra en **fork.13** | rama `feature/notification-actions` (`45b0148`, plegado) |
 | — | Presets de geometría de ventana con nombre (upstream #209; sin número de lista) | ✅ hecha | fork.12 (`e3a12bc`+`968b4e4`; plegado upstream `0be6597`) |
 

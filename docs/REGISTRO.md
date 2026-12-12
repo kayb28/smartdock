@@ -557,3 +557,42 @@ Motivo: segunda feature del handoff del dueño (tras F8 en la entrada anterior).
 - [x] `feature/snap-zones` en origin (`00554b5..26191c5`); CI verde sobre la rama (Build project success en `26191c5`); main por fast-forward (`c3c276d..26191c5`) con el hook verificando lección 7 + assembleDebug. Suite JVM completa: 121 tests (32 ShortcutBindings + 13 SnapZones + 76 previos).
 - [x] CHANGELOG-FORK.md con la entrada en «Sin publicar» (fork.14 acumula F8+F5; el corte lo hace el dueño). UPSTREAM-PRS con la evaluación de F5.
 - [ ] Pendientes del dueño: bugs del QA de fork.13; contenido del release fork.14 (F8+F5); spike F10 (hardware); F11 sin empezar.
+
+## 2026-12-12 (vigésimo cuarta pasada) — corte de fork.14: F8 + F5 (`chore/release-fork.14`, PR + merge-commit)
+
+Motivo: orden directa del dueño — cortar fork.14 ya con F5+F8 (la recomendación del informe de brechas Smart Dock vs DeX fue aceptada tal cual). Alcance cerrado por el dueño: solo bump y documentación de release, sin cambios de código de funciones; F11 explícitamente fuera (queda para fork.15 como experimental) y F10 sin tocar. Nada directo a main: esta release va por PR con merge-commit, a petición del dueño — primera desviación del fast-forward de fork.10–13, documentada aquí y en el propio merge.
+
+### Nota sobre el tag (desviación del literal de la orden)
+
+- La orden del dueño decía «tag `v1.15.9-fork.14`». Se aplica en su lugar el pre-registrado en AGENTS §5 — el patrón fijado en fork.10 y seguido en fork.11/12/13: **`v1.15.10-fork.14`** (versionCode 1160, versionName 1.15.10). Motivo: el tag de una release del fork lleva la `versionName` del build que contiene; un tag `v1.15.9-fork.14` sobre una build 1.15.10 rompería la comparación del updater (`releases/latest` vs `fork_release_tag` — la fuente de la verdad del tag del build) y rompería el patrón versionCode 115X ↔ versionName 1.15.X ↔ tag `v1.15.X-fork.N` que sostiene `isNewer`. La orden gobernante es «bump según la convención del repo», que es lo que se aplica; el `v1.15.9-` se toma como un desliz tipográfico (el tag de fork.13 con el `.14` del contador). Anotado en el cuerpo del PR y en el body de la release.
+
+### Hecho
+
+- **Rama `chore/release-fork.14`** cortada desde `main` (`9da27dc`), con el paquete de release al patrón de `8cb300e` (fork.13):
+  - Bump triple simultáneo: `versionCode` 1159→1160 (`app/build.gradle`), `versionName` 1.15.9→1.15.10 (`app/build.gradle`), `fork_release_tag` `v1.15.9-fork.13`→`v1.15.10-fork.14` (`values/strings.xml`).
+  - `CHANGELOG-FORK.md`: la entrada «Sin publicar» (que había perdido su encabezado — la de F5 quedaba pegada al preámbulo sin rótulo) se reconstruye como `## [v1.15.10-fork.14] — 2026-12-12` con el contenido acumulado **F8+F5** (F8 no estaba en esa sección; se redacta a partir de la sesión 22) y una sección «Fuera de esta release» que declara F11 (solo modelo, integración para fork.15) y F10 (sin empezar).
+  - Esta entrada del REGISTRO (vigésimo cuarta pasada), con el checklist de QA en dispositivo de la fase 0 del informe.
+  - `AGENTS.md` §5: el «próximo release» pasa a ser fork.15 (F11 experimental, decisión del dueño) y §3 con main hasta `9da27dc` + el corte de fork.14; `FORK.md` con la fila de la tabla de versiones.
+- **Qué NO toca este corte** (alcance del dueño): ni una línea de código de funciones — nada de `app/src/main/java` salvo la string de versión; F11 y F10 intactos.
+- **Toolchain local** (paridad con la sesión 22, re-montado en este sandbox): JDK 17 Temurin + cmdline-tools + `platforms;android-36` + `build-tools;36.0.0` (apksigner para verificar firma v2) bajo `/home/z/my-project/tools/` (fuera del repo); init-script de Gradle con el espejo de Aliyun en `GRADLE_USER_HOME` — ajustado a Gradle 8.13 (el wrapper bajó 8.13, no 8.11.2: `prefer settings repositories` rechaza repos en `allprojects`; los espejos van en `pluginManagement`/`dependencyResolutionManagement` vía `settingsEvaluated`). Build de verificación del toolchain verde sobre `9da27dc` (assembleDebug 33 tareas); el APK local firma con el cert del keystore del repo (`4680c231…b54b41db`, v2-only, apksigner).
+- **Flujo del corte (a petición del dueño, documentado)**: rama → PR a main → CI verde en el head exacto → **merge-commit** (no ff) → tag `v1.15.10-fork.14` → el workflow `release_apk.yml` construye `SmartDock-fork-debug.apk` con el keystore fijo del repo y crea la GitHub Release → body de la release con el patrón de fork.13 → verificación del asset (badging 1160, `fork_release_tag` incrustado, certificado = fork.13).
+
+### Checklist de QA en dispositivo (fase 0 del informe — para el dueño)
+
+Instalación: la APK actualiza **encima de fork.13** sin desinstalar (mismo keystore del fork; si venía de F-Droid, esa no combina — desinstalar la oficial primero). Con Shizuku (o root/WRITE_SECURE_SETTINGS) activo:
+
+- [ ] **Snap a mitad con preview**: Ajustes → Avanzado → «Snap windows to screen edges» ON; arrastrar una ventana por la barra de título hacia el borde derecho — durante el arrastre se ve el overlay de la zona destino; soltar cerca del borde → la ventana queda en la mitad derecha. Repetir con el borde izquierdo.
+- [ ] **Snap a cuarto**: arrastrar hacia la esquina superior izquierda → la ventana queda en el cuarto superior izquierdo. Repetir en otra esquina.
+- [ ] **Centro = sin anclado**: soltar una ventana por el centro de la pantalla → NO se encaja (comportamiento normal, nunca molesta al reposicionar).
+- [ ] **Umbral**: probar los 4 tamaños de zona (16/24/32/48 dp) y dejar el que se sienta cómodo.
+- [ ] **Compromiso conocido de F5 (documentado, no bug)**: durante un arrastre, una pausa de ~400 ms con la ventana aún en la mano dispara el snap — la ventana cae donde el preview ya mostraba, no en una zona distinta. Probarlo a propósito para conocer el gesto.
+- [ ] **Sin Shizuku**: con el toggle ON y sin Shizuku/root, la función queda inerte y el ajuste lo declara (degradación honesta, nunca crash).
+- [ ] **Rebindeo de atajo (F8)**: Ajustes → Dock → Teclado → «Custom keyboard shortcuts»; rebindear una acción (p. ej. el menú de apps a Meta+Espacio), verificar que dispara, que las demás acciones siguen con sus acordes fijos, y que «Restore default combinations» los devuelve todos.
+- [ ] **Validaciones del editor**: intentar grabar Ctrl+Alt+algo (AltGr) → se rechaza con explicación; tecla sin modificador → se rechaza; el conflicto nombra la acción que ya tiene el acorde.
+- [ ] **Updater**: en Settings → About, la build debe verse «up to date» contra `releases/latest` == `v1.15.10-fork.14`; una instalación con fork.13 debe ver «update available».
+
+### Cierre (pendiente de credencial — ver estado)
+
+- [ ] Pendiente de credencial de push: este sandbox no trae token de GitHub (el fetch anónimo funciona porque el repo es público; el push da `could not read Username`). La rama, el PR, el merge-commit, el tag y la publicación de la release quedan listos para ejecutarse en cuanto el dueño provea la credencial de trabajo de la sesión. Comandos exactos en el reporte de la sesión.
+- [ ] Tras publicar: verificar CI verde en el head del PR antes de mergear (si roja, no mergear y documentar el motivo — orden del dueño); tras el tag, verificar asset con badging 1160 / certificado `4680c231…b54b41db` (≡ actualiza encima de fork.13 sin desinstalar) y rellenar el body de la release con el patrón de fork.13.
+- [ ] Pendientes del dueño (tras el corte): QA en dispositivo con el checklist de arriba; spike F10 (hardware); integración de F11 para fork.15.
