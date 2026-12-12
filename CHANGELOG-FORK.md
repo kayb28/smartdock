@@ -3,9 +3,19 @@
 _Changelog formal de las releases del fork de Smart Dock. Formato Keep a Changelog, en español._
 _Upstream mantiene su propio changelog en `fastlane/metadata/android/en-US/changelogs/`; aquí solo el fork._
 
+## [v1.15.10-fork.14] — 2026-12-12
+
+Publicada como GitHub Release (APK `SmartDock-fork-debug.apk`, el nombre real del asset en todas las releases del fork; el tag lo identifica el build vía `fork_release_tag` en Settings → About). Base: `v1.15.9-fork.13` + 5 commits de feature (F8 `b6ff68c`+`fe649ce`+`35471b1`, F5 `00554b5`+`26191c5`, absorbidos por fast-forward) + el modelo puro de F11 (`9da27dc`, sin integración — no forma parte de la release) + documentación de las sesiones 22–23. versionCode 1160. El updater compara el tag del build contra `releases/latest` de GitHub (`UpdateCheckerTest.ownReleaseIsNotNewerThanItself` sigue garantizando el auto-reconocimiento «up to date»). Primera release del fork cortada por PR con merge-commit (a petición del dueño; fork.10–13 lo fueron por fast-forward).
+
 ### Añadido
 
+- **Editor de combinaciones de teclado (F8, rama `feature/shortcut-editor`)**: Ajustes → Dock → Teclado gana «Custom keyboard shortcuts» — una fila por cada una de las 22 acciones customizables con su acorde efectivo (el personalizado o el fijo de serie), captura cruda con feedback inline de los errores de validación, «Restore default combinations», y detección de conflictos que nombra la acción que ya tiene el acorde. Reglas duras: Ctrl+Alt se rechaza al guardar (`ALTGR_RESERVED`, es lo que entrega AltGr — #167: un binding así nunca dispararía), la combinación exige Ctrl/Alt/Meta, y AltGr pasa por alto sin efecto. Dispatch en `DockService`: **bindings primero, defaults como fallback** — un binding sombrea el combo fijo solo para ese acorde; los gates `enable_*` del catálogo se aplican igual a los bindings; Meta+X personalizado no abre el menú al soltar (#267). Modelo puro `utils/ShortcutBindings.kt` (JSON artesanal testeable en JVM) con 32 tests; 31 cadenas nuevas traducidas a los 6 locales mantenidos en el mismo commit.
 - **Zonas de anclado (snap zones)** (F5, rama `feature/snap-zones`): arrastrar una ventana freeform cerca de un borde de la pantalla la encaja en la mitad correspondiente; cerca de una esquina, en un cuarto. Como las ventanas del dock son tareas freeform del sistema, el dock no puede interceptar el gesto: un watcher sondea los bounds de la tarea enfocada (`getTaskBounds` vía Shizuku, el mismo camino del resize) — bounds cambiando = arrastre, ~400 ms estables = soltar — y mientras arrastra un overlay no-táctil en el display de la tarea muestra la zona destino; al soltar, `resizeTask` aplica los bounds porcentuales del área usable (bajo la status bar, sobre el dock — la misma área que la geometría de presets), con la guardia anti-ventana-de-tamaño-cero de siempre. Toggle «Snap windows to screen edges» (default off) + tamaño de la zona (16/24/32/48 dp) en Ajustes → Avanzado; sin Shizuku la función queda inerte y el toggle lo declara. Compromiso honesto v1: una pausa larga mid-drag dispara el snap con la ventana aún en la mano (cae donde el preview ya mostraba). Geometría de zonas como modelo puro `SnapZones` con 13 tests JVM.
+
+### Fuera de esta release
+
+- **F11 (escritorios virtuales)**: en main solo está el modelo puro `Workspaces.kt` + tests (`9da27dc`); sin runtime, sin UI, sin conmutación por atajo. La integración queda para fork.15 como feature experimental, por decisión del dueño.
+- **F10 (modo trackpad)**: sin empezar; sigue esperando su spike con hardware.
 
 ## [v1.15.9-fork.13] — 2026-11-24
 
