@@ -7,7 +7,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AltTabSwitcherTest {
-
     @Test fun emptyListNeverOpens() {
         val switcher = AltTabSwitcher(emptyList<String>())
         assertFalse(switcher.isOpenable)

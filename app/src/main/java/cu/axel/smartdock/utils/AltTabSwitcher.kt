@@ -11,8 +11,9 @@ package cu.axel.smartdock.utils
  * the previous window like every desktop. A single task preselects
  * itself; an empty list never opens.
  */
-class AltTabSwitcher<T>(tasks: List<T>) {
-
+class AltTabSwitcher<T>(
+    tasks: List<T>,
+) {
     /** MRU order, duplicates by identity removed, first wins. */
     val tasks: List<T> = tasks.distinct()
 
