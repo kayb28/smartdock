@@ -61,13 +61,14 @@ class InputManagerWrapper {
             } catch (_: Throwable) {
             }
             binder = shizukuBinder
-            injectTransactionCode = try {
-                val stub = Class.forName("android.hardware.input.IInputManager\$Stub")
-                stub.getField("TRANSACTION_injectInputEvent").getInt(null)
-            } catch (t: Throwable) {
-                CrashLog.log(TAG, "TRANSACTION_injectInputEvent unavailable", t)
-                null
-            }
+            injectTransactionCode =
+                try {
+                    val stub = Class.forName("android.hardware.input.IInputManager\$Stub")
+                    stub.getField("TRANSACTION_injectInputEvent").getInt(null)
+                } catch (t: Throwable) {
+                    CrashLog.log(TAG, "TRANSACTION_injectInputEvent unavailable", t)
+                    null
+                }
         }
     }
 
