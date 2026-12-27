@@ -54,6 +54,12 @@
 
         <SwitchPreferenceCompat
             android:defaultValue="false"
+            android:key="enable_touchpad"
+            android:summary="@string/touchpad_summary"
+            android:title="@string/touchpad_title" />
+
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
             android:key="enable_alt_tab_switcher"
             android:summary="@string/alt_tab_switcher_summary"
             android:title="@string/alt_tab_switcher_title" />

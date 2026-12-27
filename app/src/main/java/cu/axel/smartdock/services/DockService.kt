@@ -141,10 +141,12 @@ import cu.axel.smartdock.utils.OnSwipeListener
 import cu.axel.smartdock.utils.Timers
 import cu.axel.smartdock.utils.Utils
 import cu.axel.smartdock.utils.AltTabSwitcher
+import cu.axel.smartdock.utils.TouchpadState
 import cu.axel.smartdock.utils.Workspaces
 import cu.axel.smartdock.widgets.HoverInterceptorLayout
 import cu.axel.smartdock.wrappers.ActivityManagerWrapper
 import cu.axel.smartdock.wrappers.BluetoothManagerWrapper
+import cu.axel.smartdock.wrappers.InputManagerWrapper
 import cu.axel.smartdock.wrappers.WifiManagerWrapper
 import kotlin.math.max
 import kotlinx.coroutines.CoroutineScope
@@ -193,6 +195,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     private var notificationsLv: RecyclerView? = null
     private var wifiManagerWrapper: WifiManagerWrapper? = null
     private var bluetoothManagerWrapper: BluetoothManagerWrapper? = null
+    private var inputManagerWrapper: InputManagerWrapper? = null
     private var activityManagerWrapper: ActivityManagerWrapper? = null
     private var orientationValue: String = ""
     private var orientation = -1
@@ -338,6 +341,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         activityManagerWrapper = null
         wifiManagerWrapper = null
         bluetoothManagerWrapper = null
+        inputManagerWrapper = null
         DockServiceState.activityManagerWrapper = null
         DockServiceState.wifiManagerWrapper = null
         DockServiceState.bluetoothManagerWrapper = null
@@ -370,6 +374,11 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
                 bluetoothManagerWrapper = BluetoothManagerWrapper()
             } catch (t: Throwable) {
                 CrashLog.log("BluetoothManagerWrapper", t)
+            }
+            try {
+                inputManagerWrapper = InputManagerWrapper()
+            } catch (t: Throwable) {
+                CrashLog.log("InputManagerWrapper", t)
             }
         }
         // Mirror wrapper state into DockServiceState so the diagnostics
@@ -791,6 +800,124 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
 
     override fun onInterrupt() {}
 
+    // --- F10 on-screen trackpad (package 4 of 4) ---
+
+    private var touchpadOverlay: LinearLayout? = null
+    private var touchpadState: TouchpadState? = null
+    private var touchpadCapable: Boolean? = null
+
+    private fun toggleTouchpad() {
+        if (touchpadOverlay != null) closeTouchpad() else showTouchpad()
+    }
+
+    private fun showTouchpad() {
+        val bounds = DeviceUtils.getDisplayBounds(context, Display.DEFAULT_DISPLAY)
+        val state = TouchpadState(bounds.width().toFloat(), bounds.height().toFloat())
+        touchpadState = state
+        // Capability probe, once per open: a hover move at the pointer.
+        // No Shizuku or a refused injection marks it incapable for this
+        // open and the area says so — it never fakes moving anything,
+        // and accessibility dispatchGesture is not a substitute.
+        val wrapper = inputManagerWrapper
+        touchpadCapable = wrapper?.isAlive() == true &&
+            wrapper.movePointer(state.pointerX, state.pointerY)
+
+        val panel = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(R.drawable.round_rect)
+            val pad = Utils.dpToPx(context, 12)
+            setPadding(pad, pad, pad, pad)
+        }
+        val header = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        header.addView(TextView(context).apply {
+            text = getString(R.string.touchpad_title)
+            layoutParams = LinearLayout.LayoutParams(0, -2, 1f)
+        })
+        header.addView(TextView(context).apply {
+            text = "✕"
+            val pad = Utils.dpToPx(context, 8)
+            setPadding(pad, pad, pad, pad)
+            setOnClickListener { closeTouchpad() }
+        })
+        panel.addView(header)
+        if (touchpadCapable != true) {
+            panel.addView(TextView(context).apply {
+                text = getString(R.string.touchpad_unavailable)
+                gravity = Gravity.CENTER
+                val pad = Utils.dpToPx(context, 16)
+                setPadding(pad, pad, pad, pad)
+            })
+        }
+        val area = android.view.View(context).apply {
+            layoutParams = LinearLayout.LayoutParams(
+                Utils.dpToPx(context, 320), Utils.dpToPx(context, 220)
+            )
+            setOnTouchListener { _, motion ->
+                if (touchpadCapable == true) handleTouchpadMotion(motion)
+                true
+            }
+        }
+        panel.addView(area)
+        val params = Utils.makeWindowParams(-2, -2, context, preferSecondaryDisplay)
+        params.flags = (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL)
+        params.gravity = Gravity.CENTER
+        touchpadOverlay = panel
+        windowManager.addView(panel, params)
+        noteDockInteraction()
+    }
+
+    private fun handleTouchpadMotion(motion: MotionEvent) {
+        val state = touchpadState ?: return
+        val wrapper = inputManagerWrapper ?: return
+        val actions = when (motion.actionMasked) {
+            MotionEvent.ACTION_DOWN ->
+                state.onDown(motion.x, motion.y, 1, motion.eventTime)
+            MotionEvent.ACTION_POINTER_DOWN -> {
+                state.onPointerDown(motion.pointerCount)
+                emptyList()
+            }
+            MotionEvent.ACTION_MOVE ->
+                state.onMove(motion.x, motion.y, motion.pointerCount, motion.eventTime)
+            MotionEvent.ACTION_UP ->
+                state.onUp(motion.x, motion.y, motion.eventTime)
+            MotionEvent.ACTION_CANCEL -> {
+                state.onCancel()
+                emptyList()
+            }
+            else -> emptyList()
+        }
+        for (action in actions) {
+            val ok = when (action) {
+                is TouchpadState.Action.Move -> wrapper.movePointer(action.x, action.y)
+                is TouchpadState.Action.Click ->
+                    wrapper.click(action.x, action.y, action.button == TouchpadState.Button.RIGHT)
+                is TouchpadState.Action.Scroll ->
+                    wrapper.scroll(action.x, action.y, action.dx, action.dy)
+            }
+            if (!ok) {
+                // Refused mid-session: mark incapable, stop injecting.
+                touchpadCapable = false
+                break
+            }
+        }
+    }
+
+    private fun closeTouchpad() {
+        touchpadOverlay?.let {
+            try {
+                windowManager.removeView(it)
+            } catch (_: Exception) {
+            }
+        }
+        touchpadOverlay = null
+        touchpadState = null
+        noteDockInteraction()
+    }
+
     /**
      * Alt+Tab switcher keys. Closed: Alt+Tab (down) opens over the MRU
      * list the dock already keeps. Open: Tab advances, Shift+Tab
@@ -1159,6 +1286,11 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
                 ) {
                     performGlobalAction(GLOBAL_ACTION_RECENTS)
                     return true
+                } else if (event.keyCode == KeyEvent.KEYCODE_F10 &&
+                    sharedPreferences.getBoolean("enable_touchpad", false)
+                ) {
+                    toggleTouchpad()
+                    return true
                 } else if (event.keyCode == KeyEvent.KEYCODE_F10 && sharedPreferences.getBoolean(
                         "enable_f10",
                         true
@@ -1282,6 +1414,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         ShortcutBindings.ShortcutAction.WORKSPACE_2 -> { switchWorkspace(1); true }
         ShortcutBindings.ShortcutAction.WORKSPACE_3 -> { switchWorkspace(2); true }
         ShortcutBindings.ShortcutAction.WORKSPACE_4 -> { switchWorkspace(3); true }
+        ShortcutBindings.ShortcutAction.TOUCHPAD -> { toggleTouchpad(); true }
     }
 
     /** Resize the first running task to a fixed mode (window actions). */

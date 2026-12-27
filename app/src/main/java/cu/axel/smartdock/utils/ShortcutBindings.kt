@@ -79,7 +79,8 @@ object ShortcutBindings {
         WORKSPACE_1("workspace_1", MOD_ALT, 8, "enable_workspaces", false),
         WORKSPACE_2("workspace_2", MOD_ALT, 9, "enable_workspaces", false),
         WORKSPACE_3("workspace_3", MOD_ALT, 10, "enable_workspaces", false),
-        WORKSPACE_4("workspace_4", MOD_ALT, 11, "enable_workspaces", false);
+        WORKSPACE_4("workspace_4", MOD_ALT, 11, "enable_workspaces", false),
+        TOUCHPAD("touchpad", MOD_ALT, 141, "enable_touchpad", false);
 
         companion object {
             /** Action id stored in JSON → enum, null when unknown (old/foreign data). */
