@@ -120,6 +120,8 @@
     <string name="right">Derecha</string>
     <string name="auto_pin_title">Anclado automático</string>
     <string name="auto_pin_summary">Configurar anclado automático</string>
+    <string name="auto_hide_dock_title">Ocultar el dock automáticamente</string>
+    <string name="auto_hide_dock_summary">Oculta el dock tras unos segundos sin interacción; toca el borde de la pantalla para que vuelva</string>
     <string name="pin_startup">Anclar en inicio</string>
     <string name="pin_windowed">Anclar en aplicaciones de ventana</string>
     <string name="unpin_fullscreen">Desanclar en aplicaciones de pantalla completa</string>

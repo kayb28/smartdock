@@ -122,6 +122,7 @@ import cu.axel.smartdock.preferences.NAV_LONG_ACTIONS
 import cu.axel.smartdock.receivers.BatteryStatsReceiver
 import cu.axel.smartdock.receivers.SoundEventsReceiver
 import cu.axel.smartdock.utils.AppUtils
+import cu.axel.smartdock.utils.AutoHideDock
 import cu.axel.smartdock.utils.ColorUtils
 import cu.axel.smartdock.utils.ColorUtils.getMainColors
 import cu.axel.smartdock.utils.SnapZones
@@ -224,6 +225,14 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     private var isPinned = false
     private var quickSettingsPanelVisible = false
     private var screenshotRestorePending = false
+
+    // Auto-hide dock (paquete 1 de 4): own Handler on purpose — showDock()/
+    // hideDock() wipe dockHandler, and a pending auto-hide check must not be
+    // wiped by them nor wipe their callbacks. The timing decision itself is
+    // pure (AutoHideDock); here we only feed it preference + blocked flags.
+    private val autoHideHandler = Handler(Looper.getMainLooper())
+    private var lastDockInteractionMs = 0L
+    private var dockOverlayOpenCount = 0
 
     // Whether Meta is currently held, and whether any other key went down
     // during the current Meta press — releasing Meta after a Meta+X shortcut
@@ -1339,6 +1348,70 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         if (isPinned) unpinDock() else pinDock()
     }
 
+    private fun autoHideEnabled() =
+        sharedPreferences.getBoolean("auto_hide_dock", false)
+
+    private fun autoHideBlocked() =
+        appMenuVisible || powerMenuVisible || quickSettingsPanelVisible ||
+            dockOverlayOpenCount > 0
+
+    /** Any interaction with the dock restarts its idle window. */
+    private fun noteDockInteraction() {
+        lastDockInteractionMs = SystemClock.uptimeMillis()
+        scheduleAutoHideCheck()
+    }
+
+    private fun scheduleAutoHideCheck() {
+        autoHideHandler.removeCallbacksAndMessages(null)
+        if (!::dockLayout.isInitialized) return
+        val delay = AutoHideDock.nextCheckDelayMs(
+            enabled = autoHideEnabled(),
+            dockVisible = dockLayout.isVisible,
+            blocked = autoHideBlocked(),
+            lastInteractionMs = lastDockInteractionMs,
+            nowMs = SystemClock.uptimeMillis(),
+        ) ?: return
+        autoHideHandler.postDelayed({ runAutoHideCheck() }, delay)
+    }
+
+    private fun runAutoHideCheck() {
+        if (!::dockLayout.isInitialized) return
+        val now = SystemClock.uptimeMillis()
+        if (AutoHideDock.shouldHide(
+                enabled = autoHideEnabled(),
+                dockVisible = dockLayout.isVisible,
+                blocked = autoHideBlocked(),
+                lastInteractionMs = lastDockInteractionMs,
+                nowMs = now,
+            )
+        ) {
+            // Reuse the existing hide path (animation + activation area /
+            // handle), forced past the pin: auto-hide is the user's explicit
+            // setting, pin state itself is left untouched and showDock()
+            // brings the dock back from the edge as today.
+            hideDock(0, force = true)
+        } else {
+            // Blocked (menu/dialog open) or not idle yet: check again later.
+            scheduleAutoHideCheck()
+        }
+    }
+
+    /**
+     * Counts a dock dialog/context-menu view while it is attached, so
+     * auto-hide never fires under an open dialog. Attach state covers
+     * every removeView path without touching each dismissal site.
+     */
+    private fun trackDockOverlay(view: View) {
+        dockOverlayOpenCount++
+        view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewDetachedFromWindow(v: View) {
+                dockOverlayOpenCount--
+                noteDockInteraction()
+            }
+        })
+    }
+
     private fun showDock() {
         //User interaction wins over a pending screenshot restore (#266)
         screenshotRestorePending = false
@@ -1356,6 +1429,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         val anim = AnimationUtils.loadAnimation(context, R.anim.slide_up)
         dockLayout.visibility = View.VISIBLE
         dockLayout.startAnimation(anim)
+        noteDockInteraction()
     }
 
     fun pinDock() {
@@ -1372,12 +1446,12 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             hideDock(500)
     }
 
-    private fun hideDock(delay: Int) {
+    private fun hideDock(delay: Int, force: Boolean = false) {
         //User interaction wins over a pending screenshot restore (#266)
         screenshotRestorePending = false
         dockHandler.removeCallbacksAndMessages(null)
         dockHandler.postDelayed({
-            if (!isPinned) {
+            if (!isPinned || force) {
                 val animation = AnimationUtils.loadAnimation(context, R.anim.slide_down)
                 animation.setAnimationListener(object : Animation.AnimationListener {
                     override fun onAnimationStart(p1: Animation) {}
@@ -1679,6 +1753,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
 
         windowManager.addView(appMenu, layoutParams)
         appMenuVisible = true
+        noteDockInteraction()
     }
 
     fun hideAppMenu() {
@@ -1690,6 +1765,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         }
         windowManager.removeView(appMenu)
         appMenuVisible = false
+        noteDockInteraction()
     }
 
     private suspend fun fetchInstalledApps(): ArrayList<App> = withContext(Dispatchers.Default) {
@@ -2025,6 +2101,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     @SuppressLint("ClickableViewAccessibility")
     private fun showDockAppContextMenu(app: DockApp, anchor: View) {
         val view = LayoutInflater.from(context).inflate(R.layout.task_list, null)
+        trackDockOverlay(view)
         ColorUtils.applyMainColor(context, sharedPreferences, view)
         val layoutParams = Utils.makeWindowParams(-2, -2, context, preferSecondaryDisplay)
         view.setBackgroundResource(R.drawable.round_rect)
@@ -2154,6 +2231,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     @SuppressLint("ClickableViewAccessibility")
     private fun showAppContextMenu(app: App, anchor: View) {
         val view = LayoutInflater.from(context).inflate(R.layout.task_list, null)
+        trackDockOverlay(view)
         val layoutParams = Utils.makeWindowParams(-2, -2, context, preferSecondaryDisplay)
         ColorUtils.applyMainColor(context, sharedPreferences, view)
         layoutParams.gravity = Gravity.START or Gravity.TOP
@@ -2395,6 +2473,8 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             maxAppsLandscape =
                 sharedPreferences.getString("max_running_apps_landscape", "10")!!.toInt()
             updateRunningTasks()
+        } else if (preference == "auto_hide_dock") {
+            noteDockInteraction()
         } else if (preference == "activation_method") {
             updateActivationMethod()
         } else if (preference == "handle_opacity")
@@ -3145,6 +3225,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     }
 
     override fun onTouch(view: View, motionEvent: MotionEvent): Boolean {
+        noteDockInteraction()
         gestureDetector.onTouchEvent(motionEvent)
         return false
     }
@@ -3239,7 +3320,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         dateTv = dock!!.findViewById(R.id.date_btn)
         dock!!.setOnHoverListener { _, event ->
             if (event.action == MotionEvent.ACTION_HOVER_ENTER) {
-                if (dockLayout.isGone) showDock()
+                if (dockLayout.isGone) showDock() else noteDockInteraction()
             } else if (event.action == MotionEvent.ACTION_HOVER_EXIT) if (dockLayout.isVisible) {
                 hideDock(500)
             }

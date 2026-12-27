@@ -116,6 +116,8 @@
     <string name="handle_edge_offset_summary">将按钮从屏幕角落向内移动 - 对圆角屏幕很有用</string>
     <string name="auto_pin_title">自动固定</string>
     <string name="auto_pin_summary">设置自动固定</string>
+    <string name="auto_hide_dock_title">自动隐藏程序坞</string>
+    <string name="auto_hide_dock_summary">无操作几秒后隐藏程序坞；触摸屏幕边缘即可重新显示</string>
     <string name="pin_startup">启动时固定</string>
     <string name="pin_windowed">窗口应用固定</string>
     <string name="unpin_fullscreen">全屏应用取消固定</string>
