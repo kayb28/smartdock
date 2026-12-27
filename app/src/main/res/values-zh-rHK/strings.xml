@@ -120,6 +120,8 @@
     <string name="auto_hide_dock_summary">無操作幾秒後隱藏 Dock；觸摸螢幕邊緣即可重新顯示</string>
     <string name="workspaces_title">虛擬桌面</string>
     <string name="workspaces_summary">4 個工作區（Alt+1..4 或點按 Dock 中的數字）。Dock 只顯示目前工作區的視窗；有 Shizuku 時 Dock 還會嘗試把其他視窗移到後台，否則它們仍可見，只有 Dock 會過濾它們</string>
+    <string name="alt_tab_switcher_title">Alt+Tab 切換器</string>
+    <string name="alt_tab_switcher_summary">按住 Alt 並點按 Tab 選擇最近的視窗；放開 Alt 切換，Esc 取消</string>
     <string name="pin_startup">啟動時釘選</string>
     <string name="pin_windowed">窗口應用程式釘選</string>
     <string name="unpin_fullscreen">全螢幕應用程式取消釘選</string>
