@@ -598,3 +598,11 @@ Instalación: la APK actualiza **encima de fork.13** sin desinstalar (mismo keys
 - [x] Release `v1.15.10-fork.14` publicada y verificada: `releases/latest` == `v1.15.10-fork.14` == `fork_release_tag` del build; asset `SmartDock-fork-debug.apk` (13.3 MB) verificado — badging **versionCode 1160 / versionName 1.15.10**, cert SHA-256 `4680c231…b54b41db` (keystore del fork: se actualiza encima de fork.13 sin desinstalar) y `fork_release_tag` incrustado `v1.15.10-fork.14` en `resources.arsc`. Body de la release (1805 chars) rellenado con el patrón de fork.13.
 - [x] Verificación local en el head antes del push (paridad de CI): `./gradlew build` verde (97 tareas), **148/148 tests** (26 UpdateChecker incluidos), APK local con firma `4680c231…b54b41db` (apksigner).
 - [ ] Pendientes del dueño: QA en dispositivo con el checklist de arriba (fork.14 está en `releases/latest`); spike F10 (hardware); integración de F11 para fork.15.
+
+### 2026-12-27 — Auto-ocultar el dock (paquete 1 de 4, SMARTDOCK-AUTO-HIDE-01)
+
+- Orden del presidente: mapa de Situs en 4 paquetes (1 auto-ocultar, 2 F11, 3 Alt+Tab visual, 4 F10), sin pruebas en dispositivo durante la etapa y sin releases hasta completar los cuatro.
+- Rama `feature/auto-hide-dock` desde `main` `21bed8f271c5`, independiente de F11; paquete entregado a gerencia para aterrizar push/PR.
+- Ajuste nuevo `auto_hide_dock`, desactivado por defecto: con el ajuste apagado el comportamiento pin/unpin no cambia. Activado, el dock se oculta tras 3 s sin interacción reutilizando `hideDock`/`showDock` (forzado sobre el pin sin cambiar el estado de pin) y reaparece por los caminos de borde existentes (hover, swipe up, handle). No oculta con menú de apps, power menu, quick settings ni diálogo del dock abiertos; cualquier interacción reinicia la ventana.
+- Lógica de temporización pura en `utils/AutoHideDock.kt` con tests JVM (`AutoHideDockTest`); cadenas en los 6 locales del fork en el mismo commit.
+- Estado: pendiente CI (build + tests + lint), revisión de Situs y contraste de gerencia. Sin prueba en dispositivo en esta etapa, por orden.
