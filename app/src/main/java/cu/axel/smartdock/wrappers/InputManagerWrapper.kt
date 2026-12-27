@@ -1,7 +1,7 @@
 package cu.axel.smartdock.wrappers
 
-import android.hardware.input.IInputManager
 import android.os.IBinder
+import android.os.Parcel
 import android.util.Log
 import android.view.InputDevice
 import android.view.MotionEvent
@@ -11,7 +11,7 @@ import rikka.shizuku.SystemServiceHelper
 
 /**
  * F10 trackpad injection through the existing Shizuku bridge, same
- * pattern and degradation contract as [ActivityManagerWrapper]: a dead
+ * degradation contract as [ActivityManagerWrapper]: a dead
  * binder, a missing framework method or a refused injection all degrade
  * to false, never throw to the caller. The caller probes once when the
  * trackpad opens and marks the bridge incapable instead of retrying in
@@ -23,12 +23,24 @@ import rikka.shizuku.SystemServiceHelper
  */
 class InputManagerWrapper {
     private var binder: ShizukuBinderWrapper? = null
-    private var inputManager: IInputManager? = null
+
+    /**
+     * Transaction code of IInputManager.injectInputEvent, read at
+     * runtime from the framework's own Stub class. A local AIDL copy
+     * declaring only injectInputEvent would generate code 1 (first
+     * method), but in the real framework interface injectInputEvent is
+     * not first — that code points at a different input-service method
+     * and injection would never happen (Situs, SMARTDOCK-F10-01-FIX1).
+     * Reading TRANSACTION_injectInputEvent from the device's framework
+     * is correct on every API level without hardcoding a number or
+     * mirroring the whole interface; if reflection is refused, this
+     * stays null and the probe degrades honestly.
+     */
+    private var injectTransactionCode: Int? = null
 
     private val deathRecipient =
         IBinder.DeathRecipient {
             synchronized(this) {
-                inputManager = null
                 binder = null
             }
         }
@@ -39,7 +51,7 @@ class InputManagerWrapper {
 
     fun init() {
         synchronized(this) {
-            if (inputManager != null) {
+            if (binder != null) {
                 return
             }
             val shizukuBinder =
@@ -49,27 +61,39 @@ class InputManagerWrapper {
             } catch (_: Throwable) {
             }
             binder = shizukuBinder
-            try {
-                inputManager = IInputManager.Stub.asInterface(shizukuBinder)
+            injectTransactionCode = try {
+                val stub = Class.forName("android.hardware.input.IInputManager\$Stub")
+                stub.getField("TRANSACTION_injectInputEvent").getInt(null)
             } catch (t: Throwable) {
-                CrashLog.log(TAG, "IInputManager unavailable", t)
-                inputManager = null
+                CrashLog.log(TAG, "TRANSACTION_injectInputEvent unavailable", t)
+                null
             }
         }
     }
 
-    fun isAlive() = binder?.isBinderAlive == true && inputManager != null
+    fun isAlive() = binder?.isBinderAlive == true && injectTransactionCode != null
 
     private fun inject(event: MotionEvent): Boolean {
-        val im = inputManager ?: return false
+        val target = binder ?: return false
+        val code = injectTransactionCode ?: return false
+        val data = Parcel.obtain()
+        val reply = Parcel.obtain()
         return try {
+            data.writeInterfaceToken("android.hardware.input.IInputManager")
+            data.writeInt(1)
+            event.writeToParcel(data, 0)
             // INJECT_INPUT_EVENT_MODE_ASYNC = 0 (the constant itself is
             // not public API on every framework; the value is frozen).
-            im.injectInputEvent(event, 0)
+            data.writeInt(0)
+            target.transact(code, data, reply, 0)
+            reply.readException()
+            reply.readInt() != 0
         } catch (t: Throwable) {
-            Log.e(TAG, "injectInputEvent failed: $t")
+            Log.e(TAG, "injectInputEvent transact failed: $t")
             false
         } finally {
+            data.recycle()
+            reply.recycle()
             event.recycle()
         }
     }
