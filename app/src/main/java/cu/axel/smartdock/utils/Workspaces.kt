@@ -37,6 +37,14 @@ class Workspaces {
     /** Task id → workspace index, in assignment order. */
     private val membership = LinkedHashMap<Int, Int>()
 
+    /**
+     * Package name → workspace index: the stable key that survives task
+     * ids being recycled across reboots/service restarts (F11 runtime).
+     * A task with no entry here is assigned to the active workspace when
+     * first seen; a package entry places its next task back where it was.
+     */
+    private val packageMembership = LinkedHashMap<String, Int>()
+
     /** The workspace whose tasks are currently visible. Defaults to 0. */
     var activeWorkspace: Int = DEFAULT_WORKSPACE
         private set
@@ -82,7 +90,47 @@ class Workspaces {
                 if (task < 0 || !isValidWorkspace(ws)) continue
                 out.membership[task] = ws
             }
+            val pkgsIdx = text.indexOf("\"pkgs\"")
+            if (pkgsIdx >= 0) {
+                val pOpen = text.indexOf('[', pkgsIdx)
+                val pClose = if (pOpen < 0) -1 else text.indexOf(']', pOpen)
+                if (pOpen >= 0) {
+                    val pBody = text.substring(
+                        pOpen + 1, if (pClose < 0) text.length else pClose
+                    )
+                    var k = 0
+                    while (k < pBody.length) {
+                        val objStart = pBody.indexOf('{', k)
+                        if (objStart < 0) break
+                        val objEnd = pBody.indexOf('}', objStart)
+                        if (objEnd < 0) break
+                        val entry = pBody.substring(objStart + 1, objEnd)
+                        k = objEnd + 1
+                        val pkg = entry.stringField("pkg") ?: continue
+                        val ws = entry.intField("ws") ?: continue
+                        if (!isValidPackageKey(pkg) || !isValidWorkspace(ws)) continue
+                        out.packageMembership[pkg] = ws
+                    }
+                }
+            }
             return out
+        }
+
+        /** Package keys are plain dotted identifiers; anything else is garbage. */
+        fun isValidPackageKey(pkg: String): Boolean =
+            pkg.isNotEmpty() && pkg.all { it.isLetterOrDigit() || it == '.' || it == '_' }
+
+        /** One flat `"name": "value"` field; null when absent or malformed. */
+        private fun String.stringField(name: String): String? {
+            val idx = indexOf("\"$name\"")
+            if (idx < 0) return null
+            val colon = indexOf(':', idx + name.length + 2)
+            if (colon < 0) return null
+            val open = indexOf('"', colon)
+            if (open < 0) return null
+            val close = indexOf('"', open + 1)
+            if (close < 0) return null
+            return substring(open + 1, close)
         }
 
         /** One flat `"name": <int>` field; null when absent or malformed. */
@@ -121,6 +169,23 @@ class Workspaces {
     fun workspaceOf(taskId: Int): Int? =
         if (taskId < 0) null else membership[taskId]
 
+    /** Assign a package (stable key) to [workspace]; false on garbage. */
+    fun assignPackage(packageName: String, workspace: Int): Boolean {
+        if (!isValidPackageKey(packageName) || !isValidWorkspace(workspace)) return false
+        packageMembership[packageName] = workspace
+        return true
+    }
+
+    /** The workspace a package belongs to, or null when untracked. */
+    fun workspaceOfPackage(packageName: String): Int? =
+        packageMembership[packageName]
+
+    /** Package keys in [workspace], in assignment order. */
+    fun packagesIn(workspace: Int): List<String> {
+        if (!isValidWorkspace(workspace)) return emptyList()
+        return packageMembership.entries.filter { it.value == workspace }.map { it.key }
+    }
+
     /** True when [taskId] is tracked in any workspace. */
     fun containsTask(taskId: Int): Boolean =
         taskId >= 0 && membership.containsKey(taskId)
@@ -156,6 +221,7 @@ class Workspaces {
     /** Forget every assignment and return to workspace 0. */
     fun clear() {
         membership.clear()
+        packageMembership.clear()
         activeWorkspace = DEFAULT_WORKSPACE
     }
 
@@ -172,6 +238,11 @@ class Workspaces {
             .joinToString(separator = ",") { (task, ws) ->
                 """{"task":$task,"ws":$ws}"""
             }
-        return """{"active":$activeWorkspace,"tasks":[$tasks]}"""
+        val pkgs = packageMembership.entries
+            .sortedBy { it.key }
+            .joinToString(separator = ",") { (pkg, ws) ->
+                """{"pkg":"$pkg","ws":$ws}"""
+            }
+        return """{"active":$activeWorkspace,"tasks":[$tasks],"pkgs":[$pkgs]}"""
     }
 }
