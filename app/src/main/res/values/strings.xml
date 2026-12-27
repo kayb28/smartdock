@@ -123,7 +123,7 @@
     <string name="auto_hide_dock_title">Auto-hide dock</string>
     <string name="auto_hide_dock_summary">Hide the dock after a few seconds without interaction; touch the screen edge to bring it back</string>
     <string name="workspaces_title">Virtual desktops</string>
-    <string name="workspaces_summary">4 workspaces (Alt+1..4 or tap the number in the dock). The dock shows only the active workspace's windows; with Shizuku the dock also tries to move other windows to the back, otherwise they stay visible and only the dock filters them</string>
+    <string name="workspaces_summary">4 workspaces (Alt+1..4 or tap the number in the dock). The dock shows only the active workspace\'s windows; with Shizuku the dock also tries to move other windows to the back, otherwise they stay visible and only the dock filters them</string>
     <string name="pin_startup">Pin on startup</string>
     <string name="pin_windowed">Pin on windowed apps</string>
     <string name="unpin_fullscreen">Unpin on full screen apps</string>
