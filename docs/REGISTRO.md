@@ -616,3 +616,10 @@ Instalación: la APK actualiza **encima de fork.13** sin desinstalar (mismo keys
 - Capa 4 (fallback blando garantizado): sin Shizuku o con la sonda en contra, el workspace es filtro del dock y del lanzamiento, declarado así en el resumen del ajuste `enable_workspaces` (apagado por defecto = dock actual). Nunca se promete ventana oculta que no se ocultó.
 - Displays externos fuera de v1; el modelo sigue global. Cadenas en los 6 locales en el mismo commit; lógica pura con tests.
 - Estado: pendiente CI, revisión de Situs y contraste de gerencia. Sin prueba en dispositivo en esta etapa, por orden: que `moveTaskToBack` oculte de verdad una ventana freeform queda sin verificar hasta la etapa de dispositivo.
+
+### 2026-12-27 — Alt+Tab visual (paquete 3 de 4, SMARTDOCK-ALTTAB-01)
+
+- Rama `feature/alt-tab-switcher` desde `main` `d9f48c1826cf` (PR #5 F11 fusionada). Paquete entregado a gerencia para aterrizar push/PR; sin release en esta etapa.
+- Ajuste nuevo `enable_alt_tab_switcher`, apagado por defecto: apagado, Alt+Tab no se intercepta. Activado, Alt+Tab abre un overlay centrado con las tareas recientes en orden MRU (icono + nombre, la siguiente preseleccionada); Tab avanza y Shift+Tab retrocede con wrap, soltar Alt confirma con el `moveTaskToFront` público del dock, Esc o toque fuera cancela sin cambiar nada (un key-up de Alt perdido no atrapa el overlay). Lista vacía no abre. Alt+L y Alt+1..4 intactos: las teclas solo se capturan con el overlay abierto.
+- Estado puro `utils/AltTabSwitcher.kt` con tests JVM; cadenas en los 6 locales en el mismo commit. Miniaturas vivas fuera de v1 (sin API pública).
+- Estado: pendiente CI, revisión de Situs y contraste de gerencia. Sin prueba en dispositivo en esta etapa, por orden.
