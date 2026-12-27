@@ -5,7 +5,6 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TouchpadStateTest {
-
     private fun state() = TouchpadState(maxX = 1000f, maxY = 2000f, startX = 500f, startY = 1000f)
 
     @Test fun oneFingerDragMovesPointer() {

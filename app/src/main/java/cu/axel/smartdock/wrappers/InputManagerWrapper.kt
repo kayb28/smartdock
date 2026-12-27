@@ -22,16 +22,16 @@ import rikka.shizuku.SystemServiceHelper
  * display injection is a declared limit in the setting summary.
  */
 class InputManagerWrapper {
-
     private var binder: ShizukuBinderWrapper? = null
     private var inputManager: IInputManager? = null
 
-    private val deathRecipient = IBinder.DeathRecipient {
-        synchronized(this) {
-            inputManager = null
-            binder = null
+    private val deathRecipient =
+        IBinder.DeathRecipient {
+            synchronized(this) {
+                inputManager = null
+                binder = null
+            }
         }
-    }
 
     init {
         init()
@@ -39,8 +39,9 @@ class InputManagerWrapper {
 
     fun init() {
         synchronized(this) {
-            if (inputManager != null)
+            if (inputManager != null) {
                 return
+            }
             val shizukuBinder =
                 ShizukuBinderWrapper(SystemServiceHelper.getSystemService("input"))
             try {
@@ -82,47 +83,84 @@ class InputManagerWrapper {
         scrollY: Float = 0f,
     ): MotionEvent {
         val now = android.os.SystemClock.uptimeMillis()
-        val props = arrayOf(MotionEvent.PointerProperties().apply {
-            id = 0
-            toolType = MotionEvent.TOOL_TYPE_MOUSE
-        })
-        val coords = arrayOf(MotionEvent.PointerCoords().apply {
-            this.x = x
-            this.y = y
-            pressure = if (buttonState != 0) 1f else 0f
-            size = 1f
-            setAxisValue(MotionEvent.AXIS_HSCROLL, scrollX)
-            setAxisValue(MotionEvent.AXIS_VSCROLL, scrollY)
-        })
+        val props =
+            arrayOf(
+                MotionEvent.PointerProperties().apply {
+                    id = 0
+                    toolType = MotionEvent.TOOL_TYPE_MOUSE
+                },
+            )
+        val coords =
+            arrayOf(
+                MotionEvent.PointerCoords().apply {
+                    this.x = x
+                    this.y = y
+                    pressure = if (buttonState != 0) 1f else 0f
+                    size = 1f
+                    setAxisValue(MotionEvent.AXIS_HSCROLL, scrollX)
+                    setAxisValue(MotionEvent.AXIS_VSCROLL, scrollY)
+                },
+            )
         return MotionEvent.obtain(
-            now, now, action, 1, props, coords,
-            0, buttonState, 1f, 1f, 0, 0,
-            InputDevice.SOURCE_MOUSE, 0,
+            now,
+            now,
+            action,
+            1,
+            props,
+            coords,
+            0,
+            buttonState,
+            1f,
+            1f,
+            0,
+            0,
+            InputDevice.SOURCE_MOUSE,
+            0,
         )
     }
 
     /** Hover move: also the capability probe when the trackpad opens. */
-    fun movePointer(x: Float, y: Float): Boolean =
-        inject(mouseEvent(MotionEvent.ACTION_HOVER_MOVE, x, y))
+    fun movePointer(
+        x: Float,
+        y: Float,
+    ): Boolean = inject(mouseEvent(MotionEvent.ACTION_HOVER_MOVE, x, y))
 
-    fun click(x: Float, y: Float, rightButton: Boolean): Boolean {
-        val button = if (rightButton) MotionEvent.BUTTON_SECONDARY
-            else MotionEvent.BUTTON_PRIMARY
-        val press = inject(
-            mouseEvent(MotionEvent.ACTION_BUTTON_PRESS, x, y, buttonState = button)
-        )
-        val release = inject(
-            mouseEvent(MotionEvent.ACTION_BUTTON_RELEASE, x, y, buttonState = 0)
-        )
+    fun click(
+        x: Float,
+        y: Float,
+        rightButton: Boolean,
+    ): Boolean {
+        val button =
+            if (rightButton) {
+                MotionEvent.BUTTON_SECONDARY
+            } else {
+                MotionEvent.BUTTON_PRIMARY
+            }
+        val press =
+            inject(
+                mouseEvent(MotionEvent.ACTION_BUTTON_PRESS, x, y, buttonState = button),
+            )
+        val release =
+            inject(
+                mouseEvent(MotionEvent.ACTION_BUTTON_RELEASE, x, y, buttonState = 0),
+            )
         return press && release
     }
 
-    fun scroll(x: Float, y: Float, dx: Float, dy: Float): Boolean =
+    fun scroll(
+        x: Float,
+        y: Float,
+        dx: Float,
+        dy: Float,
+    ): Boolean =
         inject(
             mouseEvent(
-                MotionEvent.ACTION_SCROLL, x, y,
-                scrollX = dx / SCROLL_UNIT_PX, scrollY = dy / SCROLL_UNIT_PX,
-            )
+                MotionEvent.ACTION_SCROLL,
+                x,
+                y,
+                scrollX = dx / SCROLL_UNIT_PX,
+                scrollY = dy / SCROLL_UNIT_PX,
+            ),
         )
 
     companion object {

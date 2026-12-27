@@ -31,9 +31,23 @@ class TouchpadState(
     enum class Button { LEFT, RIGHT }
 
     sealed interface Action {
-        data class Move(val x: Float, val y: Float) : Action
-        data class Click(val button: Button, val x: Float, val y: Float) : Action
-        data class Scroll(val dx: Float, val dy: Float, val x: Float, val y: Float) : Action
+        data class Move(
+            val x: Float,
+            val y: Float,
+        ) : Action
+
+        data class Click(
+            val button: Button,
+            val x: Float,
+            val y: Float,
+        ) : Action
+
+        data class Scroll(
+            val dx: Float,
+            val dy: Float,
+            val x: Float,
+            val y: Float,
+        ) : Action
     }
 
     private var downTimeMs: Long = 0L
@@ -45,7 +59,12 @@ class TouchpadState(
     private var dragging: Boolean = false
     private var active: Boolean = false
 
-    fun onDown(x: Float, y: Float, pointers: Int, timeMs: Long): List<Action> {
+    fun onDown(
+        x: Float,
+        y: Float,
+        pointers: Int,
+        timeMs: Long,
+    ): List<Action> {
         active = true
         dragging = false
         maxPointers = pointers
@@ -61,7 +80,12 @@ class TouchpadState(
         if (active) maxPointers = maxOf(maxPointers, pointers)
     }
 
-    fun onMove(x: Float, y: Float, pointers: Int, timeMs: Long): List<Action> {
+    fun onMove(
+        x: Float,
+        y: Float,
+        pointers: Int,
+        timeMs: Long,
+    ): List<Action> {
         if (!active) return emptyList()
         maxPointers = maxOf(maxPointers, pointers)
         val dx = x - lastX
@@ -83,11 +107,16 @@ class TouchpadState(
         }
     }
 
-    fun onUp(x: Float, y: Float, timeMs: Long): List<Action> {
+    fun onUp(
+        x: Float,
+        y: Float,
+        timeMs: Long,
+    ): List<Action> {
         if (!active) return emptyList()
         active = false
-        val isTap = !dragging && timeMs - downTimeMs <= TAP_TIMEOUT_MS &&
-            hypot(x - downX, y - downY) <= TAP_SLOP_PX
+        val isTap =
+            !dragging && timeMs - downTimeMs <= TAP_TIMEOUT_MS &&
+                hypot(x - downX, y - downY) <= TAP_SLOP_PX
         if (!isTap) return emptyList()
         val button = if (maxPointers >= 2) Button.RIGHT else Button.LEFT
         return listOf(Action.Click(button, pointerX, pointerY))
@@ -106,7 +135,6 @@ class TouchpadState(
          * Slow finger = precise (gain ~1), fast finger = jumps further
          * (gain up to 3). Linear in per-sample distance, capped.
          */
-        fun accelerationGain(distancePx: Float): Float =
-            1f + min(abs(distancePx) / 40f, 2f)
+        fun accelerationGain(distancePx: Float): Float = 1f + min(abs(distancePx) / 40f, 2f)
     }
 }
