@@ -11,7 +11,6 @@ import org.junit.Test
  * Pure JUnit: android-free, times are plain millisecond values.
  */
 class AutoHideDockTest {
-
     private fun shouldHide(
         enabled: Boolean = true,
         dockVisible: Boolean = true,
@@ -67,13 +66,21 @@ class AutoHideDockTest {
         assertEquals(
             1_000L,
             AutoHideDock.nextCheckDelayMs(
-                true, true, false, 1_000L, 1_000L + AutoHideDock.DEFAULT_DELAY_MS - 1_000L,
+                true,
+                true,
+                false,
+                1_000L,
+                1_000L + AutoHideDock.DEFAULT_DELAY_MS - 1_000L,
             ),
         )
         assertEquals(
             0L,
             AutoHideDock.nextCheckDelayMs(
-                true, true, false, 1_000L, 1_000L + AutoHideDock.DEFAULT_DELAY_MS,
+                true,
+                true,
+                false,
+                1_000L,
+                1_000L + AutoHideDock.DEFAULT_DELAY_MS,
             ),
         )
     }

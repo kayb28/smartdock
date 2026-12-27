@@ -16,7 +16,6 @@ package cu.axel.smartdock.utils
  * and the current pin/unpin behaviour is untouched.
  */
 object AutoHideDock {
-
     /** Idle time before the dock hides itself, once the setting is on. */
     const val DEFAULT_DELAY_MS = 3_000L
 
