@@ -177,7 +177,7 @@ class WorkspacesTest {
         assertTrue(w.switchTo(2))
         val text = w.toJson()
         assertEquals(
-            """{"active":2,"tasks":[{"task":7,"ws":0},{"task":9,"ws":2},{"task":11,"ws":2},{"task":13,"ws":3}]}""",
+            """{"active":2,"tasks":[{"task":7,"ws":0},{"task":9,"ws":2},{"task":11,"ws":2},{"task":13,"ws":3}],"pkgs":[]}""",
             text
         )
         val parsed = Workspaces.fromJson(text)
@@ -192,7 +192,7 @@ class WorkspacesTest {
 
     @Test fun jsonRoundTripEmpty() {
         val w = Workspaces()
-        assertEquals("""{"active":0,"tasks":[]}""", w.toJson())
+        assertEquals("""{"active":0,"tasks":[],"pkgs":[]}""", w.toJson())
         val parsed = Workspaces.fromJson(w.toJson())
         assertEquals(0, parsed.activeWorkspace)
         assertEquals(0, parsed.taskCount())
