@@ -53,6 +53,12 @@
             android:title="@string/auto_hide_dock_title" />
 
         <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="enable_workspaces"
+            android:summary="@string/workspaces_summary"
+            android:title="@string/workspaces_title" />
+
+        <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="center_running_apps"
             android:title="@string/center_running_apps_title" />
