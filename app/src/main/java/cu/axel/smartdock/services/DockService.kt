@@ -232,7 +232,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     // pure (AutoHideDock); here we only feed it preference + blocked flags.
     private val autoHideHandler = Handler(Looper.getMainLooper())
     private var lastDockInteractionMs = 0L
-    private var dockOverlayOpenCount = 0
+    private val dockOverlays = AutoHideDock.OverlayTracker()
 
     // Whether Meta is currently held, and whether any other key went down
     // during the current Meta press — releasing Meta after a Meta+X shortcut
@@ -1353,7 +1353,7 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
 
     private fun autoHideBlocked() =
         appMenuVisible || powerMenuVisible || quickSettingsPanelVisible ||
-            dockOverlayOpenCount > 0
+            dockOverlays.blocked
 
     /** Any interaction with the dock restarts its idle window. */
     private fun noteDockInteraction() {
@@ -1402,11 +1402,15 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
      * every removeView path without touching each dismissal site.
      */
     private fun trackDockOverlay(view: View) {
-        dockOverlayOpenCount++
+        // Count only on attach: a view that never attaches (or whose
+        // addView fails) must not leak the block count positive forever.
         view.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {}
+            override fun onViewAttachedToWindow(v: View) {
+                dockOverlays.onAttached(v)
+            }
+
             override fun onViewDetachedFromWindow(v: View) {
-                dockOverlayOpenCount--
+                dockOverlays.onDetached(v)
                 noteDockInteraction()
             }
         })

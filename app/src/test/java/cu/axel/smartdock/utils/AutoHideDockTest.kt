@@ -92,4 +92,40 @@ class AutoHideDockTest {
             AutoHideDock.nextCheckDelayMs(true, true, true, 0L, Long.MAX_VALUE / 2),
         )
     }
+
+    // --- OverlayTracker (FIX1: no leaked block count) ---
+
+    @Test fun overlayNeverAttachedDoesNotBlock() {
+        val tracker = AutoHideDock.OverlayTracker()
+        // View created and tracked, but addView never happened / failed:
+        // nothing was attached, so nothing blocks.
+        assertEquals(0, tracker.count)
+        assertFalse(tracker.blocked)
+    }
+
+    @Test fun overlayBlocksOnlyWhileAttached() {
+        val tracker = AutoHideDock.OverlayTracker()
+        val view = Any()
+        tracker.onAttached(view)
+        assertTrue(tracker.blocked)
+        tracker.onDetached(view)
+        assertFalse(tracker.blocked)
+        assertEquals(0, tracker.count)
+    }
+
+    @Test fun overlayAttachDetachAreIdempotentPerView() {
+        val tracker = AutoHideDock.OverlayTracker()
+        val a = Any()
+        val b = Any()
+        tracker.onAttached(a)
+        tracker.onAttached(a)
+        tracker.onAttached(b)
+        assertEquals(2, tracker.count)
+        tracker.onDetached(a)
+        tracker.onDetached(a)
+        assertEquals(1, tracker.count)
+        assertTrue(tracker.blocked)
+        tracker.onDetached(b)
+        assertEquals(0, tracker.count)
+    }
 }

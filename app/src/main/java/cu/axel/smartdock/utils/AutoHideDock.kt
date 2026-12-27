@@ -58,4 +58,30 @@ object AutoHideDock {
         val remaining = delayMs - (nowMs - lastInteractionMs)
         return if (remaining <= 0L) 0L else remaining
     }
+
+    /**
+     * Counts dock dialogs/context menus that are REALLY attached, so
+     * auto-hide never fires under an open dialog — and never dies
+     * silently either: a view that is created but never attached (or
+     * whose addView fails) must not leak the count positive forever
+     * (Situs review on PR #4). Attach/detach are idempotent per token,
+     * so a double callback cannot drive the count negative or double it.
+     */
+    class OverlayTracker {
+        private val attached = mutableSetOf<Any>()
+
+        fun onAttached(token: Any) {
+            attached.add(token)
+        }
+
+        fun onDetached(token: Any) {
+            attached.remove(token)
+        }
+
+        val count: Int
+            get() = attached.size
+
+        val blocked: Boolean
+            get() = attached.isNotEmpty()
+    }
 }
