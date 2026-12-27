@@ -23,8 +23,8 @@ android {
         applicationId "cu.axel.smartdock"
         minSdk 30
         targetSdk 36
-        versionCode 1160
-        versionName "1.15.10"
+        versionCode 1161
+        versionName "1.15.11"
         signingConfig signingConfigs.debug
     }
 
