@@ -75,7 +75,11 @@ object ShortcutBindings {
         SEND_DISPLAY_1("send_display_1", MOD_ALT or MOD_SHIFT, 8, "enable_tiling", true),
         SEND_DISPLAY_2("send_display_2", MOD_ALT or MOD_SHIFT, 9, "enable_tiling", true),
         SEND_DISPLAY_3("send_display_3", MOD_ALT or MOD_SHIFT, 10, "enable_tiling", true),
-        SEND_DISPLAY_4("send_display_4", MOD_ALT or MOD_SHIFT, 11, "enable_tiling", true);
+        SEND_DISPLAY_4("send_display_4", MOD_ALT or MOD_SHIFT, 11, "enable_tiling", true),
+        WORKSPACE_1("workspace_1", MOD_ALT, 8, "enable_workspaces", false),
+        WORKSPACE_2("workspace_2", MOD_ALT, 9, "enable_workspaces", false),
+        WORKSPACE_3("workspace_3", MOD_ALT, 10, "enable_workspaces", false),
+        WORKSPACE_4("workspace_4", MOD_ALT, 11, "enable_workspaces", false);
 
         companion object {
             /** Action id stored in JSON → enum, null when unknown (old/foreign data). */

@@ -177,7 +177,7 @@ class WorkspacesTest {
         assertTrue(w.switchTo(2))
         val text = w.toJson()
         assertEquals(
-            """{"active":2,"tasks":[{"task":7,"ws":0},{"task":9,"ws":2},{"task":11,"ws":2},{"task":13,"ws":3}]}""",
+            """{"active":2,"tasks":[{"task":7,"ws":0},{"task":9,"ws":2},{"task":11,"ws":2},{"task":13,"ws":3}],"pkgs":[]}""",
             text
         )
         val parsed = Workspaces.fromJson(text)
@@ -192,7 +192,7 @@ class WorkspacesTest {
 
     @Test fun jsonRoundTripEmpty() {
         val w = Workspaces()
-        assertEquals("""{"active":0,"tasks":[]}""", w.toJson())
+        assertEquals("""{"active":0,"tasks":[],"pkgs":[]}""", w.toJson())
         val parsed = Workspaces.fromJson(w.toJson())
         assertEquals(0, parsed.activeWorkspace)
         assertEquals(0, parsed.taskCount())
@@ -265,5 +265,35 @@ class WorkspacesTest {
         assertEquals(listOf(7, 9), parsed.visibleTasks())
         assertTrue(parsed.removeTask(7))
         assertEquals(listOf(9), parsed.visibleTasks())
+    }
+
+    // --- stable package membership (F11 runtime) ---
+
+    @Test fun packageMembershipRoundTrips() {
+        val ws = Workspaces()
+        assertTrue(ws.assignPackage("com.example.app", 2))
+        assertTrue(ws.assignPackage("org.other", 0))
+        val back = Workspaces.fromJson(ws.toJson())
+        assertEquals(2, back.workspaceOfPackage("com.example.app"))
+        assertEquals(listOf("com.example.app"), back.packagesIn(2))
+    }
+
+    @Test fun packageMembershipRejectsGarbage() {
+        val ws = Workspaces()
+        assertFalse(ws.assignPackage("", 0))
+        assertFalse(ws.assignPackage("bad pkg!", 0))
+        assertFalse(ws.assignPackage("com.ok", 9))
+        val back = Workspaces.fromJson(
+            "{\"active\":0,\"tasks\":[],\"pkgs\":[{\"pkg\":\"bad pkg\",\"ws\":1},{\"pkg\":\"com.ok\",\"ws\":1}]}"
+        )
+        assertEquals(null, back.workspaceOfPackage("bad pkg"))
+        assertEquals(1, back.workspaceOfPackage("com.ok"))
+    }
+
+    @Test fun oldJsonWithoutPkgsStillParses() {
+        val back = Workspaces.fromJson("{\"active\":1,\"tasks\":[{\"task\":7,\"ws\":1}]}")
+        assertEquals(1, back.activeWorkspace)
+        assertEquals(1, back.workspaceOf(7))
+        assertEquals(null, back.workspaceOfPackage("com.any"))
     }
 }

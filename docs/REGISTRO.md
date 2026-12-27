@@ -606,3 +606,13 @@ Instalación: la APK actualiza **encima de fork.13** sin desinstalar (mismo keys
 - Ajuste nuevo `auto_hide_dock`, desactivado por defecto: con el ajuste apagado el comportamiento pin/unpin no cambia. Activado, el dock se oculta tras 3 s sin interacción reutilizando `hideDock`/`showDock` (forzado sobre el pin sin cambiar el estado de pin) y reaparece por los caminos de borde existentes (hover, swipe up, handle). No oculta con menú de apps, power menu, quick settings ni diálogo del dock abiertos; cualquier interacción reinicia la ventana.
 - Lógica de temporización pura en `utils/AutoHideDock.kt` con tests JVM (`AutoHideDockTest`); cadenas en los 6 locales del fork en el mismo commit.
 - Estado: pendiente CI (build + tests + lint), revisión de Situs y contraste de gerencia. Sin prueba en dispositivo en esta etapa, por orden.
+
+### 2026-12-27 — F11 escritorios virtuales, runtime por capas (paquete 2 de 4, SMARTDOCK-F11-01)
+
+- Rama `feature/workspaces-runtime` desde `main` `6bf006ae6555` (PR #4 auto-hide fusionada). Paquete entregado a gerencia para aterrizar push/PR; sin release en esta etapa.
+- Capa 1: membresía estable por paquete además de task-id en el modelo `Workspaces` (JSON `pkgs`, payloads viejos siguen parseando); `DockService` mantiene el workspace activo, las tareas nuevas se asignan al de su paquete o al activo, y el dock muestra solo las del activo (lanzadores fijados siempre visibles).
+- Capa 2: conmutación Alt+1..4 fijo, acciones F8 `workspace_1..4` con la misma puerta de ajuste, y botón numérico visible en el dock que cicla. Restauración al arrancar el servicio: toda tarea registrada se trae al frente una vez, ninguna queda atrapada en un workspace invisible tras un crash.
+- Capa 3: puente privilegiado con sonda — `moveTaskToBack` añadido al final del AIDL `IActivityManager` (sin desplazar transaction codes) vía wrapper Shizuku; si la llamada no existe o rechaza, se marca incapaz y no se reintenta. Las tareas que entran se traen con el `moveTaskToFront` público ya usado por el dock.
+- Capa 4 (fallback blando garantizado): sin Shizuku o con la sonda en contra, el workspace es filtro del dock y del lanzamiento, declarado así en el resumen del ajuste `enable_workspaces` (apagado por defecto = dock actual). Nunca se promete ventana oculta que no se ocultó.
+- Displays externos fuera de v1; el modelo sigue global. Cadenas en los 6 locales en el mismo commit; lógica pura con tests.
+- Estado: pendiente CI, revisión de Situs y contraste de gerencia. Sin prueba en dispositivo en esta etapa, por orden: que `moveTaskToBack` oculte de verdad una ventana freeform queda sin verificar hasta la etapa de dispositivo.

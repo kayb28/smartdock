@@ -140,6 +140,7 @@ import cu.axel.smartdock.utils.MetaMenuTracker
 import cu.axel.smartdock.utils.OnSwipeListener
 import cu.axel.smartdock.utils.Timers
 import cu.axel.smartdock.utils.Utils
+import cu.axel.smartdock.utils.Workspaces
 import cu.axel.smartdock.widgets.HoverInterceptorLayout
 import cu.axel.smartdock.wrappers.ActivityManagerWrapper
 import cu.axel.smartdock.wrappers.BluetoothManagerWrapper
@@ -245,6 +246,16 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     // SharedPreferences is already in-memory, so this stays cheap per event).
     private var shortcutBindingsRaw: String? = null
     private var shortcutBindings: List<ShortcutBindings.Binding> = emptyList()
+
+    // F11 workspaces runtime: model loaded lazily from prefs, allTasks is
+    // the unfiltered task list (tasks is filtered to the active workspace
+    // when the feature is on). moveTaskToBackCapable is the layer-3 probe
+    // result: null = unprobed, false = bridge cannot hide tasks (soft
+    // fallback), true = it answered.
+    private var workspacesModel: Workspaces? = null
+    private var allTasks: ArrayList<AppTask> = ArrayList()
+    private var moveTaskToBackCapable: Boolean? = null
+    private var workspaceBtn: TextView? = null
     private var systemApp = false
     private var preferSecondaryDisplay = false
     // Labels of the deep shortcuts currently listed in the pin-shortcut
@@ -802,7 +813,12 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             // kept Ctrl+Alt chords (unsavable by the editor) out of here.
             if (dispatchCustomShortcut(event)) return true
             if (event.isAltPressed) {
-                if (event.keyCode == KeyEvent.KEYCODE_L && sharedPreferences.getBoolean(
+                if (workspacesEnabled() && !event.isShiftPressed &&
+                    event.keyCode in KeyEvent.KEYCODE_1..KeyEvent.KEYCODE_4
+                ) {
+                    switchWorkspace(event.keyCode - KeyEvent.KEYCODE_1)
+                    return true
+                } else if (event.keyCode == KeyEvent.KEYCODE_L && sharedPreferences.getBoolean(
                         "enable_lock_desktop",
                         true
                     )
@@ -1100,6 +1116,10 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         ShortcutBindings.ShortcutAction.SEND_DISPLAY_2 -> sendFocusedToDisplay(1)
         ShortcutBindings.ShortcutAction.SEND_DISPLAY_3 -> sendFocusedToDisplay(2)
         ShortcutBindings.ShortcutAction.SEND_DISPLAY_4 -> sendFocusedToDisplay(3)
+        ShortcutBindings.ShortcutAction.WORKSPACE_1 -> { switchWorkspace(0); true }
+        ShortcutBindings.ShortcutAction.WORKSPACE_2 -> { switchWorkspace(1); true }
+        ShortcutBindings.ShortcutAction.WORKSPACE_3 -> { switchWorkspace(2); true }
+        ShortcutBindings.ShortcutAction.WORKSPACE_4 -> { switchWorkspace(3); true }
     }
 
     /** Resize the first running task to a fixed mode (window actions). */
@@ -2477,6 +2497,9 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             maxAppsLandscape =
                 sharedPreferences.getString("max_running_apps_landscape", "10")!!.toInt()
             updateRunningTasks()
+        } else if (preference == "enable_workspaces") {
+            updateWorkspaceBtn()
+            updateRunningTasks(true)
         } else if (preference == "auto_hide_dock") {
             noteDockInteraction()
         } else if (preference == "activation_method") {
@@ -2549,6 +2572,104 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         pinnedApps = AppUtils.getPinnedApps(context, AppUtils.DOCK_PINNED_LIST)
     }
 
+    // --- F11 workspaces runtime (layers 1-2, soft fallback of layer 4) ---
+
+    private fun workspacesEnabled(): Boolean =
+        sharedPreferences.getBoolean("enable_workspaces", false)
+
+    private fun workspaces(): Workspaces {
+        var model = workspacesModel
+        if (model == null) {
+            model = Workspaces.fromJson(sharedPreferences.getString("workspaces_state", null))
+            workspacesModel = model
+        }
+        return model
+    }
+
+    private fun persistWorkspaces() {
+        sharedPreferences.edit()
+            .putString("workspaces_state", workspaces().toJson())
+            .apply()
+    }
+
+    /**
+     * Assign every unseen task to its package's workspace (or the active
+     * one for a new package) and return only the active workspace's
+     * tasks. Pinned launchers are not tasks and always show.
+     */
+    private fun filterTasksToWorkspace(raw: ArrayList<AppTask>): ArrayList<AppTask> {
+        val model = workspaces()
+        var changed = false
+        for (task in raw) {
+            if (model.workspaceOf(task.id) == null) {
+                val ws = model.workspaceOfPackage(task.packageName) ?: model.activeWorkspace
+                model.assignTask(task.id, ws)
+                if (model.workspaceOfPackage(task.packageName) == null)
+                    model.assignPackage(task.packageName, ws)
+                changed = true
+            }
+        }
+        if (changed) persistWorkspaces()
+        return ArrayList(raw.filter { model.workspaceOf(it.id) == model.activeWorkspace })
+    }
+
+    fun switchWorkspace(workspace: Int) {
+        if (!workspacesEnabled()) return
+        val model = workspaces()
+        if (workspace == model.activeWorkspace) return
+        val leaving = allTasks.filter { model.workspaceOf(it.id) == model.activeWorkspace }
+        if (!model.switchTo(workspace)) return
+        persistWorkspaces()
+        // Layer 3 probe: ask the privileged bridge to move leaving tasks
+        // to the back. Any failure marks the bridge incapable and the
+        // workspace stays a dock/launch filter (layer 4) — never claim
+        // windows were hidden when they were not.
+        if (moveTaskToBackCapable != false) {
+            val wrapper = activityManagerWrapper
+            if (wrapper?.isAlive() == true) {
+                var ok = true
+                for (task in leaving) {
+                    if (!wrapper.moveTaskToBack(task.id)) { ok = false; break }
+                }
+                moveTaskToBackCapable = ok
+            }
+        }
+        // Bring the entering workspace's tasks forward with the public
+        // call the dock already uses for task clicks.
+        for (task in allTasks.filter { model.workspaceOf(it.id) == workspace }) {
+            try {
+                activityManager.moveTaskToFront(task.id, 0)
+            } catch (e: Exception) {
+                Log.e(packageName, "moveTaskToFront failed: $e")
+            }
+        }
+        updateWorkspaceBtn()
+        updateRunningTasks(true)
+    }
+
+    /**
+     * Crash/restart restoration: no task may stay trapped in an invisible
+     * workspace. On service start every tracked task is brought forward
+     * once; the dock filter still applies and the user switches again.
+     */
+    private fun restoreWorkspacesOnStart() {
+        if (!workspacesEnabled()) return
+        val model = workspaces()
+        for (taskId in (0 until Workspaces.WORKSPACE_COUNT).flatMap { model.tasksIn(it) }) {
+            try {
+                activityManager.moveTaskToFront(taskId, 0)
+            } catch (_: Exception) {
+                // Stale task id from before the restart: nothing to restore.
+            }
+        }
+    }
+
+    private fun updateWorkspaceBtn() {
+        val btn = workspaceBtn ?: return
+        btn.visibility = if (workspacesEnabled()) View.VISIBLE else View.GONE
+        btn.text = (workspaces().activeWorkspace + 1).toString()
+    }
+
     private fun updateRunningTasks(recreateAdapter: Boolean = false) {
         val now = System.currentTimeMillis()
         if (now - lastUpdate < 500 && !recreateAdapter)
@@ -2595,6 +2716,25 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             tasks.reversed().forEach { task ->
                 val index = AppUtils.containsTask(apps, task)
                 if (index == -1)
+                    apps.add(DockApp(task))
+            }
+        }
+
+        // F11: keep the full list for switching, show only the active
+        // workspace's tasks in the strip (apps above was built from the
+        // unfiltered list, so rebuild the task part when filtering).
+        allTasks = tasks
+        if (workspacesEnabled()) {
+            tasks = filterTasksToWorkspace(tasks)
+            val pinnedCount = if (::pinnedApps.isInitialized) pinnedApps.size else 0
+            while (apps.size > pinnedCount) apps.removeAt(apps.size - 1)
+            apps.forEach { it.tasks.clear() }
+            for (j in 1..tasks.size) {
+                val task = tasks[tasks.size - j]
+                val index = AppUtils.containsTask(apps, task)
+                if (index != -1)
+                    apps[index].addTask(task)
+                else
                     apps.add(DockApp(task))
             }
         }
@@ -3316,6 +3456,12 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
         assistBtn = dock!!.findViewById(R.id.assist_btn)
         notificationBtn = dock!!.findViewById(R.id.notifications_btn)
         pinBtn = dock!!.findViewById(R.id.pin_btn)
+        workspaceBtn = dock!!.findViewById(R.id.workspace_btn)
+        workspaceBtn?.setOnClickListener {
+            switchWorkspace((workspaces().activeWorkspace + 1) % Workspaces.WORKSPACE_COUNT)
+        }
+        updateWorkspaceBtn()
+        restoreWorkspacesOnStart()
         statusArea = dock!!.findViewById(R.id.status_area)
         bluetoothBtn = dock!!.findViewById(R.id.bluetooth_btn)
         wifiBtn = dock!!.findViewById(R.id.wifi_btn)

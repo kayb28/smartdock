@@ -116,6 +116,22 @@ class ActivityManagerWrapper {
         }
     }
 
+    /**
+     * Move a task to the back (F11 layer 3 probe): true only when the
+     * framework call exists and accepted. Dead wrapper, missing method
+     * or refusal all degrade to false, and the caller marks the bridge
+     * incapable and keeps the soft fallback — never throws.
+     */
+    fun moveTaskToBack(taskId: Int): Boolean {
+        val am = activityManager ?: return false
+        return try {
+            am.moveTaskToBack(taskId)
+        } catch (t: Throwable) {
+            Log.e(TAG, "moveTaskToBack failed: $t")
+            false
+        }
+    }
+
     companion object {
         private const val TAG = "SmartDock"
     }

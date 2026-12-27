@@ -118,6 +118,8 @@
     <string name="auto_pin_summary">設定自動釘選</string>
     <string name="auto_hide_dock_title">自動隱藏 Dock</string>
     <string name="auto_hide_dock_summary">無操作幾秒後隱藏 Dock；觸摸螢幕邊緣即可重新顯示</string>
+    <string name="workspaces_title">虛擬桌面</string>
+    <string name="workspaces_summary">4 個工作區（Alt+1..4 或點按 Dock 中的數字）。Dock 只顯示目前工作區的視窗；有 Shizuku 時 Dock 還會嘗試把其他視窗移到後台，否則它們仍可見，只有 Dock 會過濾它們</string>
     <string name="pin_startup">啟動時釘選</string>
     <string name="pin_windowed">在視窗應用程式中釘選</string>
     <string name="unpin_fullscreen">在全螢幕應用程式中取消釘選</string>

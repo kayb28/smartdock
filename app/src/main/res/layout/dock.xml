@@ -154,6 +154,18 @@
                 android:background="@drawable/circle"
                 android:padding="8dp"
                 android:src="@drawable/ic_assistant" />
+
+            <TextView
+                android:id="@+id/workspace_btn"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_margin="6dp"
+                android:background="@drawable/circle"
+                android:gravity="center"
+                android:text="1"
+                android:textColor="@android:color/white"
+                android:textSize="16sp"
+                android:visibility="gone" />
         </LinearLayout>
     </RelativeLayout>
 

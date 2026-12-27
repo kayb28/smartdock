@@ -118,6 +118,8 @@
     <string name="auto_pin_summary">autotomatisches Anheften konfigurieren</string>
     <string name="auto_hide_dock_title">Dock automatisch ausblenden</string>
     <string name="auto_hide_dock_summary">Dock nach einigen Sekunden ohne Interaktion ausblenden; Bildschirmrand berühren, um es zurückzuholen</string>
+    <string name="workspaces_title">Virtuelle Desktops</string>
+    <string name="workspaces_summary">4 Arbeitsbereiche (Alt+1..4 oder auf die Zahl im Dock tippen). Das Dock zeigt nur die Fenster des aktiven Bereichs; mit Shizuku versucht das Dock auch, andere Fenster nach hinten zu verschieben, sonst bleiben sie sichtbar und nur das Dock filtert sie</string>
     <string name="pin_startup">Anheften beim Starten</string>
     <string name="pin_windowed">Anheften bei Fensteranwendungen</string>
     <string name="unpin_fullscreen">Anheften bei Vollbildanwendungen aufheben</string>
