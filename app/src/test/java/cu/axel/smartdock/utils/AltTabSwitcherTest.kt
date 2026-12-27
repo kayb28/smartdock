@@ -59,32 +59,48 @@ class AltTabSwitcherTest {
 
     // --- workspace filter (FIX1, Situs observation on PR #6) ---
 
-    private data class Row(val name: String, val ws: Int?, val pinned: Boolean = false)
+    private data class Row(
+        val name: String,
+        val ws: Int?,
+        val pinned: Boolean = false,
+    )
 
     @Test fun workspacesOnHidesOtherDesktops() {
         val rows = listOf(Row("a", 0), Row("b", 1), Row("c", 0), Row("nueva", null))
-        val visible = AltTabSwitcher.visibleTasks(
-            rows, workspacesEnabled = true, activeWorkspace = 0,
-            workspaceOf = { it.ws }, isPinned = { it.pinned },
-        )
+        val visible =
+            AltTabSwitcher.visibleTasks(
+                rows,
+                workspacesEnabled = true,
+                activeWorkspace = 0,
+                workspaceOf = { it.ws },
+                isPinned = { it.pinned },
+            )
         assertEquals(listOf("a", "c", "nueva"), visible.map { it.name })
     }
 
     @Test fun workspacesOffShowsEverything() {
         val rows = listOf(Row("a", 0), Row("b", 1))
-        val visible = AltTabSwitcher.visibleTasks(
-            rows, workspacesEnabled = false, activeWorkspace = 0,
-            workspaceOf = { it.ws }, isPinned = { it.pinned },
-        )
+        val visible =
+            AltTabSwitcher.visibleTasks(
+                rows,
+                workspacesEnabled = false,
+                activeWorkspace = 0,
+                workspaceOf = { it.ws },
+                isPinned = { it.pinned },
+            )
         assertEquals(listOf("a", "b"), visible.map { it.name })
     }
 
     @Test fun pinnedTaskShowsInAnyWorkspace() {
         val rows = listOf(Row("a", 0), Row("fijada", 2, pinned = true), Row("b", 1))
-        val visible = AltTabSwitcher.visibleTasks(
-            rows, workspacesEnabled = true, activeWorkspace = 0,
-            workspaceOf = { it.ws }, isPinned = { it.pinned },
-        )
+        val visible =
+            AltTabSwitcher.visibleTasks(
+                rows,
+                workspacesEnabled = true,
+                activeWorkspace = 0,
+                workspaceOf = { it.ws },
+                isPinned = { it.pinned },
+            )
         assertEquals(listOf("a", "fijada"), visible.map { it.name })
     }
 }
