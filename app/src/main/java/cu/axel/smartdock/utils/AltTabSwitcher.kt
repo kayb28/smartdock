@@ -47,4 +47,27 @@ class AltTabSwitcher<T>(
 
     /** What releasing Alt confirms: the selection, or null if cancelled. */
     fun confirm(): T? = if (cancelled) null else selected()
+
+    companion object {
+        /**
+         * The switcher's list under F11 (Situs observation, PR #6): with
+         * workspaces on, only the active workspace's tasks — plus pinned
+         * ones, which the dock always shows — so Alt+Tab never surfaces
+         * or fronts another desktop's window. An unassigned task (null
+         * workspace) counts as active: the dock assigns it to the active
+         * workspace on its next pass. Workspaces off: the full MRU list.
+         */
+        fun <T> visibleTasks(
+            tasks: List<T>,
+            workspacesEnabled: Boolean,
+            activeWorkspace: Int,
+            workspaceOf: (T) -> Int?,
+            isPinned: (T) -> Boolean,
+        ): List<T> {
+            if (!workspacesEnabled) return tasks
+            return tasks.filter { task ->
+                isPinned(task) || (workspaceOf(task) ?: activeWorkspace) == activeWorkspace
+            }
+        }
+    }
 }

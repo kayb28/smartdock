@@ -804,9 +804,22 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             if (event.action == KeyEvent.ACTION_DOWN &&
                 event.keyCode == KeyEvent.KEYCODE_TAB && event.isAltPressed
             ) {
-                val mru = (if (allTasks.isNotEmpty()) allTasks else
+                val rawMru = (if (allTasks.isNotEmpty()) allTasks else
                     if (::tasks.isInitialized) tasks else ArrayList())
                     .distinctBy { it.id }
+                // F11: never surface another desktop's window (Situs, PR #6).
+                val model = workspaces()
+                val pinnedPackages = if (::pinnedApps.isInitialized)
+                    pinnedApps.map { it.packageName }.toSet() else emptySet()
+                val mru = AltTabSwitcher.visibleTasks(
+                    tasks = rawMru,
+                    workspacesEnabled = workspacesEnabled(),
+                    activeWorkspace = model.activeWorkspace,
+                    workspaceOf = { task ->
+                        model.workspaceOf(task.id) ?: model.workspaceOfPackage(task.packageName)
+                    },
+                    isPinned = { task -> task.packageName in pinnedPackages },
+                )
                 val opened = AltTabSwitcher(mru)
                 if (!opened.isOpenable) return false
                 altTabSwitcher = opened
