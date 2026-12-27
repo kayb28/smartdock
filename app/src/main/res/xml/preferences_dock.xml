@@ -47,6 +47,12 @@
             android:title="@string/auto_pin_title" />
 
         <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="auto_hide_dock"
+            android:summary="@string/auto_hide_dock_summary"
+            android:title="@string/auto_hide_dock_title" />
+
+        <SwitchPreferenceCompat
             android:defaultValue="true"
             android:key="center_running_apps"
             android:title="@string/center_running_apps_title" />

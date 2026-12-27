@@ -120,6 +120,8 @@
     <string name="right">Right</string>
     <string name="auto_pin_title">Auto pin</string>
     <string name="auto_pin_summary">Configure auto pin</string>
+    <string name="auto_hide_dock_title">Auto-hide dock</string>
+    <string name="auto_hide_dock_summary">Hide the dock after a few seconds without interaction; touch the screen edge to bring it back</string>
     <string name="pin_startup">Pin on startup</string>
     <string name="pin_windowed">Pin on windowed apps</string>
     <string name="unpin_fullscreen">Unpin on full screen apps</string>

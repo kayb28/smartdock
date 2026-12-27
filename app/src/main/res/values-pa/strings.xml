@@ -116,6 +116,8 @@
     <string name="handle_edge_offset_summary">Handle ਨੂੰ ਸਕਰੀਨ ਦੇ ਕੋਨੇ ਤੋਂ ਅੰਦਰ ਵੱਲ ਖਿਸਕਾਉਂਦਾ ਹੈ - ਗੋਲ ਕੋਨਿਆਂ ਵਾਲੀਆਂ ਸਕਰੀਨਾਂ ਲਈ ਲਾਭਦਾਇਕ</string>
     <string name="auto_pin_title">ਆਟੋ ਪਿੰਨ</string>
     <string name="auto_pin_summary">ਆਟੋ ਪਿੰਨ ਕੌਂਫਿਗਰ ਕਰੋ</string>
+    <string name="auto_hide_dock_title">ਡੌਕ ਆਪਣੇ ਆਪ ਲੁਕਾਓ</string>
+    <string name="auto_hide_dock_summary">ਕੁਝ ਸਕਿੰਟ ਬਿਨਾਂ ਗੱਲਬਾਤ ਦੇ ਬਾਅਦ ਡੌਕ ਲੁਕਾਓ; ਵਾਪਸ ਲਿਆਉਣ ਲਈ ਸਕ੍ਰੀਨ ਦੇ ਕਿਨਾਰੇ ਨੂੰ ਛੂਹੋ</string>
     <string name="pin_startup">ਸਟਾਰਟਅੱਪ \'ਤੇ ਪਿੰਨ ਕਰੋ</string>
     <string name="pin_windowed">ਵਿੰਡੋਡ ਐਪਸ \'ਤੇ ਪਿੰਨ ਕਰੋ</string>
     <string name="unpin_fullscreen">ਪੂਰੀ ਸਕ੍ਰੀਨ ਐਪਾਂ \'ਤੇ ਅਨਪਿੰਨ ਕਰੋ</string>
