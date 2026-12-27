@@ -124,6 +124,8 @@
     <string name="auto_hide_dock_summary">Oculta el dock tras unos segundos sin interacción; toca el borde de la pantalla para que vuelva</string>
     <string name="workspaces_title">Escritorios virtuales</string>
     <string name="workspaces_summary">4 espacios (Alt+1..4 o toca el número en el dock). El dock muestra solo las ventanas del espacio activo; con Shizuku también intenta mandar las demás al fondo, si no quedan visibles y solo el dock las filtra</string>
+    <string name="alt_tab_switcher_title">Conmutador Alt+Tab</string>
+    <string name="alt_tab_switcher_summary">Mantén Alt y toca Tab para elegir una ventana reciente; suelta Alt para cambiar, Esc para cancelar</string>
     <string name="pin_startup">Anclar en inicio</string>
     <string name="pin_windowed">Anclar en aplicaciones de ventana</string>
     <string name="unpin_fullscreen">Desanclar en aplicaciones de pantalla completa</string>

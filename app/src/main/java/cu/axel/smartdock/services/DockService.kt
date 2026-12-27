@@ -140,6 +140,7 @@ import cu.axel.smartdock.utils.MetaMenuTracker
 import cu.axel.smartdock.utils.OnSwipeListener
 import cu.axel.smartdock.utils.Timers
 import cu.axel.smartdock.utils.Utils
+import cu.axel.smartdock.utils.AltTabSwitcher
 import cu.axel.smartdock.utils.Workspaces
 import cu.axel.smartdock.widgets.HoverInterceptorLayout
 import cu.axel.smartdock.wrappers.ActivityManagerWrapper
@@ -256,6 +257,11 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
     private var allTasks: ArrayList<AppTask> = ArrayList()
     private var moveTaskToBackCapable: Boolean? = null
     private var workspaceBtn: TextView? = null
+
+    // Alt+Tab visual switcher (package 3): pure state + its overlay view.
+    // Null switcher = overlay closed; keys are only captured while open.
+    private var altTabSwitcher: AltTabSwitcher<AppTask>? = null
+    private var altTabOverlay: LinearLayout? = null
     private var systemApp = false
     private var preferSecondaryDisplay = false
     // Labels of the deep shortcuts currently listed in the pin-shortcut
@@ -785,6 +791,142 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
 
     override fun onInterrupt() {}
 
+    /**
+     * Alt+Tab switcher keys. Closed: Alt+Tab (down) opens over the MRU
+     * list the dock already keeps. Open: Tab advances, Shift+Tab
+     * retreats, releasing Alt confirms with the public moveTaskToFront,
+     * Esc cancels. Returns false for everything else, so Alt+L and
+     * Alt+1..4 keep their paths untouched.
+     */
+    private fun handleAltTabKey(event: KeyEvent): Boolean {
+        val switcher = altTabSwitcher
+        if (switcher == null) {
+            if (event.action == KeyEvent.ACTION_DOWN &&
+                event.keyCode == KeyEvent.KEYCODE_TAB && event.isAltPressed
+            ) {
+                val mru = (if (allTasks.isNotEmpty()) allTasks else
+                    if (::tasks.isInitialized) tasks else ArrayList())
+                    .distinctBy { it.id }
+                val opened = AltTabSwitcher(mru)
+                if (!opened.isOpenable) return false
+                altTabSwitcher = opened
+                showAltTabOverlay(opened)
+                return true
+            }
+            return false
+        }
+        return when {
+            event.action == KeyEvent.ACTION_DOWN &&
+                event.keyCode == KeyEvent.KEYCODE_TAB -> {
+                if (event.isShiftPressed) switcher.retreat() else switcher.advance()
+                refreshAltTabOverlay()
+                true
+            }
+            event.action == KeyEvent.ACTION_DOWN &&
+                event.keyCode == KeyEvent.KEYCODE_ESCAPE -> {
+                switcher.cancel()
+                closeAltTabOverlay()
+                true
+            }
+            event.action == KeyEvent.ACTION_UP &&
+                (event.keyCode == KeyEvent.KEYCODE_ALT_LEFT ||
+                    event.keyCode == KeyEvent.KEYCODE_ALT_RIGHT) -> {
+                val chosen = switcher.confirm()
+                closeAltTabOverlay()
+                if (chosen != null) {
+                    try {
+                        activityManager.moveTaskToFront(chosen.id, 0)
+                    } catch (e: Exception) {
+                        Log.e(packageName, "moveTaskToFront failed: $e")
+                    }
+                }
+                true
+            }
+            event.keyCode == KeyEvent.KEYCODE_TAB -> true
+            else -> false
+        }
+    }
+
+    private fun showAltTabOverlay(switcher: AltTabSwitcher<AppTask>) {
+        val row = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setBackgroundResource(R.drawable.round_rect)
+            val pad = Utils.dpToPx(context, 12)
+            setPadding(pad, pad, pad, pad)
+            // A lost Alt key-up (OEM quirk) must not trap the overlay:
+            // touching outside cancels without switching, like Esc.
+            setOnTouchListener { _, motion ->
+                if (motion.action == MotionEvent.ACTION_OUTSIDE) {
+                    altTabSwitcher?.cancel()
+                    closeAltTabOverlay()
+                    true
+                } else {
+                    false
+                }
+            }
+        }
+        for ((index, task) in switcher.tasks.withIndex()) {
+            val cell = LinearLayout(context).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                val pad = Utils.dpToPx(context, 8)
+                setPadding(pad, pad, pad, pad)
+                setOnClickListener {
+                    val chosen = altTabSwitcher?.tasks?.getOrNull(index)
+                    closeAltTabOverlay()
+                    if (chosen != null) {
+                        try {
+                            activityManager.moveTaskToFront(chosen.id, 0)
+                        } catch (e: Exception) {
+                            Log.e(packageName, "moveTaskToFront failed: $e")
+                        }
+                    }
+                }
+            }
+            cell.addView(ImageView(context).apply {
+                setImageDrawable(task.icon)
+                layoutParams = LinearLayout.LayoutParams(
+                    Utils.dpToPx(context, 48), Utils.dpToPx(context, 48)
+                )
+            })
+            cell.addView(TextView(context).apply {
+                text = task.name
+                maxLines = 1
+                gravity = Gravity.CENTER
+            })
+            row.addView(cell)
+        }
+        val params = Utils.makeWindowParams(-2, -2, context, preferSecondaryDisplay)
+        params.flags = (WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+            or WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH)
+        params.gravity = Gravity.CENTER
+        altTabOverlay = row
+        windowManager.addView(row, params)
+        refreshAltTabOverlay()
+        noteDockInteraction()
+    }
+
+    private fun refreshAltTabOverlay() {
+        val switcher = altTabSwitcher ?: return
+        val row = altTabOverlay ?: return
+        for (index in 0 until row.childCount) {
+            row.getChildAt(index).alpha = if (index == switcher.selectedIndex) 1f else 0.45f
+        }
+    }
+
+    private fun closeAltTabOverlay() {
+        altTabSwitcher = null
+        altTabOverlay?.let {
+            try {
+                windowManager.removeView(it)
+            } catch (_: Exception) {
+            }
+        }
+        altTabOverlay = null
+        noteDockInteraction()
+    }
+
     //Handle keyboard shortcuts
     override fun onKeyEvent(event: KeyEvent): Boolean {
         // Track Meta presses to distinguish "Meta pressed alone" (open the
@@ -804,6 +946,13 @@ class DockService : AccessibilityService(), OnSharedPreferenceChangeListener, On
             )
         )
             return super.onKeyEvent(event)
+
+        // Alt+Tab visual switcher (package 3), only with its setting on:
+        // off, Alt+Tab is exactly what it was before (not intercepted).
+        if (sharedPreferences.getBoolean("enable_alt_tab_switcher", false) &&
+            handleAltTabKey(event)
+        )
+            return true
 
         if (event.action == KeyEvent.ACTION_UP) {
             // F8: user bindings dispatch first — a custom chord shadows the
