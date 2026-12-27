@@ -122,6 +122,9 @@
     <string name="workspaces_summary">4 个工作区（Alt+1..4 或点按 Dock 中的数字）。Dock 只显示当前工作区的窗口；有 Shizuku 时 Dock 还会尝试把其他窗口移到后台，否则它们仍可见，只有 Dock 会过滤它们</string>
     <string name="alt_tab_switcher_title">Alt+Tab 切换器</string>
     <string name="alt_tab_switcher_summary">按住 Alt 并点按 Tab 选择最近的窗口；松开 Alt 切换，Esc 取消</string>
+    <string name="touchpad_title">屏幕触控板</string>
+    <string name="touchpad_summary">F10 打开触控板区域：拖动移动指针，点按单击，双指点按右击，双指拖动滚动。需要 Shizuku；仅主屏幕</string>
+    <string name="touchpad_unavailable">指针控制不可用</string>
     <string name="pin_startup">启动时固定</string>
     <string name="pin_windowed">窗口应用固定</string>
     <string name="unpin_fullscreen">全屏应用取消固定</string>

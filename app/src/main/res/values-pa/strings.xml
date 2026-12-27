@@ -122,6 +122,9 @@
     <string name="workspaces_summary">4 ਵਰਕਸਪੇਸ (Alt+1..4 ਜਾਂ ਡੌਕ ਵਿੱਚ ਨੰਬਰ ਨੂੰ ਛੂਹੋ)। ਡੌਕ ਸਿਰਫ਼ ਸਰਗਰਮ ਵਰਕਸਪੇਸ ਦੀਆਂ ਵਿੰਡੋਜ਼ ਦਿਖਾਉਂਦਾ ਹੈ; Shizuku ਨਾਲ ਡੌਕ ਹੋਰ ਵਿੰਡੋਜ਼ ਨੂੰ ਪਿੱਛੇ ਭੇਜਣ ਦੀ ਕੋਸ਼ਿਸ਼ ਵੀ ਕਰਦਾ ਹੈ, ਨਹੀਂ ਤਾਂ ਉਹ ਦਿਖਾਈ ਦਿੰਦੀਆਂ ਰਹਿੰਦੀਆਂ ਹਨ ਅਤੇ ਸਿਰਫ਼ ਡੌਕ ਉਹਨਾਂ ਨੂੰ ਫਿਲਟਰ ਕਰਦਾ ਹੈ</string>
     <string name="alt_tab_switcher_title">Alt+Tab ਸਵਿੱਚਰ</string>
     <string name="alt_tab_switcher_summary">Alt ਫੜੋ ਅਤੇ ਹਾਲੀਆ ਵਿੰਡੋ ਚੁਣਨ ਲਈ Tab ਦਬਾਓ; ਬਦਲਣ ਲਈ Alt ਛੱਡੋ, ਰੱਦ ਕਰਨ ਲਈ Esc</string>
+    <string name="touchpad_title">ਸਕ੍ਰੀਨ \'ਤੇ\' ਟਰੈਕਪੈਡ</string>
+    <string name="touchpad_summary">F10 ਟਰੈਕਪੈਡ ਖੇਤਰ ਖੋਲ੍ਹਦਾ ਹੈ: ਖਿੱਚਣ ਨਾਲ ਪੁਆਇੰਟਰ ਹਿੱਲਦਾ ਹੈ, ਛੂਹਣਾ ਕਲਿੱਕ ਹੈ, ਦੋ-ਉਂਗਲੀ ਛੂਹ ਸੱਜਾ ਕਲਿੱਕ ਹੈ, ਦੋ-ਉਂਗਲੀ ਖਿੱਚ ਸਕ੍ਰੋਲ ਕਰਦਾ ਹੈ। Shizuku ਚਾਹੀਦਾ ਹੈ; ਸਿਰਫ਼ ਮੁੱਖ ਸਕ੍ਰੀਨ</string>
+    <string name="touchpad_unavailable">ਪੁਆਇੰਟਰ ਕੰਟਰੋਲ ਉਪਲਬਧ ਨਹੀਂ</string>
     <string name="pin_startup">ਸਟਾਰਟਅੱਪ \'ਤੇ ਪਿੰਨ ਕਰੋ</string>
     <string name="pin_windowed">ਵਿੰਡੋਡ ਐਪਸ \'ਤੇ ਪਿੰਨ ਕਰੋ</string>
     <string name="unpin_fullscreen">ਪੂਰੀ ਸਕ੍ਰੀਨ ਐਪਾਂ \'ਤੇ ਅਨਪਿੰਨ ਕਰੋ</string>
